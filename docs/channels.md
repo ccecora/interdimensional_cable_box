@@ -62,7 +62,7 @@ Ideas that don't fit the types cleanly yet, which may call for new types later:
 
 | # | Folder | Status | Type | Specificity | Theme | Videos |
 |---|---|---|---|---|---|---|
-| 0 | `0_short_clips` | collecting | ? | broad? | Short clips (theme inferred from file names; confirm) | 3 |
+| 0 | `0_short_clips` | collecting | ? | broad | Short clips (theme inferred from file names; confirm) | 3 |
 | 5 | `05_sets_in_japanese_locations` | collecting | music / place? | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
 
 Channel 5 was `6_sets_in_japanese_locations` until 2026-12-17; it replaced the "05 Japan"
@@ -72,8 +72,8 @@ idea. If the Pi still has the old folder name, rename it there too:
 ## Ideas
 
 Channels planned but without a folder yet. The folder is created, and the row moves to the
-Lineup, when the first video is downloaded. Types and specificity are **suggestions**
-(marked `?` where unsure) until the user confirms them.
+Lineup, when the first video is downloaded. **Specificity was confirmed by the user on
+2026-12-17** for every channel; types are still suggestions (marked `?` where unsure).
 
 The starting list (2026-12-17), "just to start":
 
@@ -89,7 +89,7 @@ The starting list (2026-12-17), "just to start":
 | 09 | early YouTube | `09_early_youtube` | ? | broad | Internet era; no type fits yet | |
 | 10 | Star Wars | `10_star_wars` | movie? | specific | Franchise rather than one movie | |
 | 11 | Power Rangers | `11_power_rangers` | show | specific | | |
-| 12 | Japanese city pop | `12_japanese_city_pop` | music | specific? | A narrow genre; could be niche | |
+| 12 | Japanese city pop | `12_japanese_city_pop` | music | specific | | |
 | 13 | Young Money | `13_young_money` | music? | specific | Artist collective / label | |
 
 Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder names follow
