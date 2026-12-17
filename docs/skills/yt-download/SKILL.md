@@ -72,6 +72,9 @@ List any existing channel folders so the user can pick one or create a new one:
 ls -d videos/channels/*/ 2>/dev/null || echo "(no channels yet)"
 ```
 
+Also read the **Lineup** and **Ideas** tables in `docs/channels.md`: they list planned channels
+that don't have a folder yet, and channels whose files live on another computer.
+
 Then ask:
 
 > **Which channel should this go in?**
@@ -185,6 +188,24 @@ If they have `~/.config/mpv/mpv.conf` set up with `panscan=1` and `video-rotate=
 mpv --panscan=1 --video-rotate=270 "videos/channels/CHANNEL/TITLE.mp4"
 ```
 
+### Step 8: Record it in `docs/channels.md`
+
+`videos/` is not in Git, so `docs/channels.md` is the only record of what was downloaded and
+where it came from. After every download (and again after a transfer), update it:
+
+- **New channel:** add a row to the **Lineup** table (number, folder, status `collecting`,
+  theme) and a `### N · \`NN_name\`` section under **Channel details**. Ask the user for a
+  one-line theme. If the channel came from the **Ideas** table, remove it there.
+- **The video:** add a row to that channel's table: file name, source URL, duration and
+  resolution (from the `ffprobe` output in Step 6), crop offset (`—` until cropping exists),
+  where the original is kept (`—` if none), On Pi (`yes` if Step 5 copied it, else `no`), and
+  today's date. Update the channel's video count in the Lineup.
+- **Re-download of an existing file:** update its row instead of adding a new one.
+
+Then commit the change (`git add docs/channels.md`) and follow the repo's `HANDOFF.md` rule
+of adding a progress-log entry. Then ask the user whether to push: pushing makes the record
+available from other computers.
+
 ## Batch downloads
 
 For multiple URLs, ask the user for the channel folder once (all videos go in the same folder). Titles use YouTube defaults for batch to avoid prompting per-video.
@@ -201,7 +222,8 @@ mkdir -p "videos/channels/CHANNEL"
 yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/%(title)s.mp4" "PLAYLIST_URL"
 ```
 
-After batch download, validate all files at once:
+After batch download, validate all files at once, then record every file in
+`docs/channels.md` (Step 8):
 
 ```bash
 for f in videos/channels/CHANNEL/*.mp4; do echo "=== $f ==="; ffprobe -v error -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 "$f"; done

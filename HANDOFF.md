@@ -98,6 +98,8 @@ collected from the other conversations; their order is a proposal.
 - **yt-download skill:** interactive download → channel folder → optional copy to Pi →
   validation. Copy at [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md).
   Uses `videos/channels/NN_name/` and rejects folder names that `tv.sh` would skip.
+- **Channel tracking:** [docs/channels.md](docs/channels.md) lists every channel, idea and
+  downloaded video with its source, since `videos/` isn't in Git. The skill updates it.
 - **Handoff docs** committed; Pi shell corrected to bash across the design doc, README and
   docs.
 
@@ -123,7 +125,7 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
    and check with `git status --ignored`.
 
 3. **Sync the installed skill copies** (pending since 2026-12-17). The repo copy has the
-   `videos/channels/` paths; the others don't yet:
+   `videos/channels/` paths and the Step 8 `docs/channels.md` update; the others don't yet:
    - claude.ai: save the yt-download update proposed in chat.
    - Claude Code on the Mac: `cp docs/skills/yt-download/SKILL.md ~/.claude/skills/yt-download/SKILL.md`
 
@@ -226,6 +228,7 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
 | [docs/pi-setup.md](docs/pi-setup.md) | Everything configured on the Pi that isn't in the repo; dev machines; state capture |
 | [docs/decisions-and-fixes.md](docs/decisions-and-fixes.md) | Decisions with reasons; problems hit and how they were fixed |
 | [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md) | The yt-download skill as last edited |
+| [docs/channels.md](docs/channels.md) | Channel lineup, ideas, and every downloaded video with its source URL |
 | [docs/images/](docs/images/) | Photos: Pi case GPIO labels; PC front panel connectors |
 
 ## 9. Progress log
@@ -236,6 +239,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-17 | "Add docs/channels.md to track channels and downloads…" | New `docs/channels.md`: lineup, ideas, and a row per downloaded video (source, duration, resolution, crop offset, original, on Pi). Seeded with the 4 files on the original MacBook (all 360p, source URLs unknown). yt-download skill gained Step 8 to keep it updated | Source URLs of existing videos; which files are on the Pi; installed skill copies to sync |
 | 2026-12-17 | "Make the repo self-contained…" | Readied the repo for work on another computer: committed the `.gitignore` change (`.claude/`), made `docs/design/` the canonical design doc (README no longer links to the ignored `.context/`), added the two project photos to `docs/images/` (cropped, location data removed; the case label confirms pin 18 is GPIO24), added a new-computer setup checklist. Recorded crop decisions: keep originals; always crop on the computer | Where originals live; one vs several crop offsets; how to pick the offset |
 | 2026-12-17 | "Plan crop-to-portrait with manual centering…" | New action item (§6 step 4): the yt-download skill should crop each video to the portrait panel's shape, with the user choosing where the crop sits; flow sketched, crop size worked out | Open questions in §6 step 4; crop size depends on §3 conflict 2 |
 | 2026-12-17 | "Add progress log to HANDOFF.md…" | Added this progress log and the "keep this file current" rule (also in `CLAUDE.md`) | — |
