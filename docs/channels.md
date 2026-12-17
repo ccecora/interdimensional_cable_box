@@ -50,20 +50,19 @@ channel, both a first pass and expected to change.
 | **specific** | One show, movie, game, artist or narrow genre | SpongeBob, DDR |
 | **niche** | A hyper-specific YouTube video niche | DJ sets filmed in Japanese shops |
 
-Ideas that don't fit the types cleanly yet, which may call for new types later:
-- **Star Wars** is a franchise (films, shows, games), not one movie.
-- **Young Money** is an artist collective / label, not a genre.
+The types stretch a little: **movie** covers a film franchise (Star Wars) and **music** covers
+an artist collective (Young Money) as well as genres.
+
+Channels with no type yet, which may call for a new type later:
 - **Early YouTube** is an internet era or platform.
-- **DDR** could be **game** (gameplay footage) or **music** (its songs).
-- **`0_short_clips`** is short internet clips (close to "early YouTube"), and
-  **`05_sets_in_japanese_locations`** is music and place at once.
+- **`0_short_clips`** is short internet clips (close to "early YouTube").
 
 ## Lineup
 
 | # | Folder | Status | Type | Specificity | Theme | Videos |
 |---|---|---|---|---|---|---|
 | 0 | `0_short_clips` | collecting | ? | broad | Short clips (theme inferred from file names; confirm) | 3 |
-| 5 | `05_sets_in_japanese_locations` | collecting | music / place? | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
+| 5 | `05_sets_in_japanese_locations` | collecting | music | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
 
 Channel 5 was `6_sets_in_japanese_locations` until 2026-12-17; it replaced the "05 Japan"
 idea. If the Pi still has the old folder name, rename it there too:
@@ -73,7 +72,7 @@ idea. If the Pi still has the old folder name, rename it there too:
 
 Channels planned but without a folder yet. The folder is created, and the row moves to the
 Lineup, when the first video is downloaded. **Specificity was confirmed by the user on
-2026-12-17** for every channel; types are still suggestions (marked `?` where unsure).
+2026-12-17** for every channel, and types for every channel except the two marked `?`.
 
 The starting list (2026-12-17), "just to start":
 
@@ -81,16 +80,16 @@ The starting list (2026-12-17), "just to start":
 |---|---|---|---|---|---|---|
 | 01 | lofi | `01_lofi` | music | broad | | |
 | 02 | Toonami | `02_toonami` | network | broad | | |
-| 03 | DDR | `03_ddr` | game? | specific | Gameplay, or the songs as a music channel? | |
+| 03 | DDR | `03_ddr` | game | specific | | |
 | 04 | game shows | `04_game_shows` | tv genre | broad | | |
 | 06 | 90s rock | `06_90s_rock` | music | broad | | |
 | 07 | SpongeBob | `07_spongebob` | show | specific | | |
 | 08 | Drake & Josh | `08_drake_and_josh` | show | specific | `&` avoided in the folder name | |
 | 09 | early YouTube | `09_early_youtube` | ? | broad | Internet era; no type fits yet | |
-| 10 | Star Wars | `10_star_wars` | movie? | specific | Franchise rather than one movie | |
+| 10 | Star Wars | `10_star_wars` | movie | specific | | |
 | 11 | Power Rangers | `11_power_rangers` | show | specific | | |
 | 12 | Japanese city pop | `12_japanese_city_pop` | music | specific | | |
-| 13 | Young Money | `13_young_money` | music? | specific | Artist collective / label | |
+| 13 | Young Money | `13_young_money` | music | specific | | |
 
 Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder names follow
 `NN_name` (lowercase, underscores); the OSD would show them as e.g. `CH 8: drake and josh`.
