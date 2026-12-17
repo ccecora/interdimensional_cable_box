@@ -9,7 +9,8 @@
 | Display | Monitor mounted **vertically** (portrait), HDMI. Resolution is recorded inconsistently (1024x728 / 1080x728); check `cat /sys/class/drm/card*-HDMI-A-1/modes` |
 | Audio | Through HDMI to the monitor, out of the monitor's 3.5 mm aux jack |
 | Enclosure | Old PC case. Its front panel header cables (POWER SW, RESET SW, POWER LED+/−, HDD LED) are reused |
-| Pi case | Has GPIO labels printed on it (photos are in the claude.ai project as `photo.jpeg`) |
+| Pi case | Has GPIO labels printed on it: [images/pi-case-gpio-labels.jpg](images/pi-case-gpio-labels.jpg) |
+| Front panel leads | Separate plugs for POWER SW, RESET SW, H.D.D LED, POWER LED+, POWER LED−: [images/front-panel-connectors.jpg](images/front-panel-connectors.jpg) |
 | Extra parts | 2 × 330 Ω resistors for the LEDs; jumper wires; a soldered wire or header for reset |
 
 ## Wiring plan
@@ -26,7 +27,7 @@ table below restates it with **physical header pin numbers** and one correction.
 | POWER LED+ | GPIO17 → **330 Ω** → LED+ | **11** | LEDs are polarity-sensitive |
 | POWER LED− | GND | **14** | |
 | HDD LED+ | GPIO22 → **330 Ω** → LED+ | **15** | |
-| HDD LED− | GND | **20** (corrected) | **The diagram draws this to pin 18 labelled GND. Pin 18 is GPIO24, not ground.** Use pin 20 or any other GND |
+| HDD LED− | GND | **20** (corrected) | **The diagram draws this to pin 18 labelled GND. Pin 18 is GPIO24, not ground** (the case label reads `3V3 oo #24` for pins 17/18). Use pin 20 or any other GND |
 
 Ground pins on the 40-pin header: 6, 9, 14, 20, 25, 30, 34, 39.
 

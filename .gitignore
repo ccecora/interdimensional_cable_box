@@ -219,6 +219,6 @@ __marimo__/
 
 # AI
 .context/
-
+.claude/
 # project specific
 videos/

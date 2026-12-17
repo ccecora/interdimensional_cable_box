@@ -22,8 +22,8 @@ Project tagline: *"Transforming my old PC into an Inter-dimensional, Algorithm
 Transcending Cable Box 🛸"*
 
 **The design doc is the spec.** [docs/design/cyberdeck-tv-design.md](docs/design/cyberdeck-tv-design.md)
-is a verbatim copy of `.context/cyberdeck-tv-design.md`, which is **gitignored** and so was
-never versioned. It defines the stages, success criteria, channel parsing rules, state
+is the canonical copy. It started as `.context/cyberdeck-tv-design.md`, which is gitignored
+and exists only on the original Mac; edit the one in `docs/design/`. It defines the stages, success criteria, channel parsing rules, state
 format and keymap. This handoff adds what the design doc doesn't cover: the Pi's setup,
 hardware, history, and problems found while reviewing it.
 
@@ -32,13 +32,17 @@ hardware, history, and problems found while reviewing it.
 ```
 bin/tv.sh          Stage 1: exec mpv --panscan=1 --video-rotate=270 --loop-playlist on one channel folder
 README.md          Project overview, control aliases, deploy (scp bin/tv.sh pi:~/bin/)
+HANDOFF.md         This file
+CLAUDE.md          Pointer and rules for Claude Code
+docs/              Spec, hardware, Pi setup, decisions, photos, skill copy (see §8)
 .gitignore         Python template + .context/, .claude/, videos/
-.context/          (ignored) cyberdeck-tv-design.md
-.claude/           (ignored) settings.local.json
+.context/          (ignored, original Mac only) old copy of the design doc
+.claude/           (ignored) local Claude Code settings
 videos/channels/   (ignored) 0_short_clips/ (3 short mp4s), 6_sets_in_japanese_locations/ (1 mix)
 ```
 
-Also committed: `HANDOFF.md`, `CLAUDE.md` and `docs/` (see §8). The yt-download skill's
+**On a new computer:** follow [docs/pi-setup.md §8](docs/pi-setup.md#8-dev-machines)
+(tools, SSH alias, installing the skill, getting videos). Videos are not in Git. The yt-download skill's
 reference copy is in `docs/skills/` because `.claude/` is ignored; Claude Code uses the
 installed copy at `~/.claude/skills/yt-download/` on the Mac, and claude.ai has its own
 copy.
@@ -51,7 +55,6 @@ copy.
 | 2 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | `cat /sys/class/drm/card*-HDMI-A-1/modes` (1024x768 is a common panel mode; "728" may be a typo) |
 | 3 | **Download quality** | Skill uses `-f "best[height<=720]"`, later found to pick YouTube's low-quality pre-muxed streams | Test the fix in [§6](#6-next-steps) and update the skill |
 | 4 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Confirm the alias exists on each dev machine; pick one form |
-| 5 | **Two copies of the design doc** | `.context/` (ignored) and `docs/design/` (committed in `d483809`) | Ask the user which to keep editing; suggest `docs/design/` and deleting `.context/` |
 
 Resolved by the repo's design doc (no longer open): the folder is `~/videos/channels/`;
 channels are `NN_name` parsed with `^(\d+)_(.+)$`, sorted by number, shown as
@@ -59,6 +62,7 @@ channels are `NN_name` parsed with `^(\d+)_(.+)$`, sorted by number, shown as
 channel index 0. The Pi's login shell is **bash** (confirmed by the user), so Stage 4 uses
 `~/.bashrc`; the design doc and README were corrected from `.zshrc`. The yt-download skill
 now uses `videos/channels/NN_name/` locally and `~/videos/channels/NN_name/` on the Pi.
+`docs/design/` is the canonical design doc (`.context/` doesn't travel between computers).
 
 ## 4. Roadmap
 
@@ -160,12 +164,17 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
    rotation flags with portrait-shaped files; with the aspect already matching, `panscan`
    should become a no-op.
 
-   Open questions for the user:
+   Decided (2026-12-17):
+   - **Keep the uncropped original** somewhere, for re-cropping later. Where is not decided;
+     a suggestion is `videos/originals/NN_name/` locally (ignored by Git like the rest of
+     `videos/`). Only the cropped file goes to the Pi.
+   - **Always crop on the computer** before the file is copied to the Pi; never on the Pi.
+
+   Still open:
    - One fixed offset per video, or different offsets for different parts of a video
      (for example, a set where the subject moves around)?
    - How to pick the offset: an interactive preview, or choosing from a few framed stills?
-   - Keep the uncropped original (for re-cropping later) or only the cropped file?
-   - Crop on the Mac at download time (fast), never on the Pi (too slow)?
+   - Where exactly the originals live (see above).
 
 5. **Stage 2** per the design doc. Install `fonts-terminus` first. Wait for
    `/tmp/mpv.sock` to exist before sending the overlay. Keep the no-extra-dependencies rule
@@ -217,6 +226,7 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
 | [docs/pi-setup.md](docs/pi-setup.md) | Everything configured on the Pi that isn't in the repo; dev machines; state capture |
 | [docs/decisions-and-fixes.md](docs/decisions-and-fixes.md) | Decisions with reasons; problems hit and how they were fixed |
 | [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md) | The yt-download skill as last edited |
+| [docs/images/](docs/images/) | Photos: Pi case GPIO labels; PC front panel connectors |
 
 ## 9. Progress log
 
@@ -226,6 +236,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-17 | "Make the repo self-contained…" | Readied the repo for work on another computer: committed the `.gitignore` change (`.claude/`), made `docs/design/` the canonical design doc (README no longer links to the ignored `.context/`), added the two project photos to `docs/images/` (cropped, location data removed; the case label confirms pin 18 is GPIO24), added a new-computer setup checklist. Recorded crop decisions: keep originals; always crop on the computer | Where originals live; one vs several crop offsets; how to pick the offset |
 | 2026-12-17 | "Plan crop-to-portrait with manual centering…" | New action item (§6 step 4): the yt-download skill should crop each video to the portrait panel's shape, with the user choosing where the crop sits; flow sketched, crop size worked out | Open questions in §6 step 4; crop size depends on §3 conflict 2 |
 | 2026-12-17 | "Add progress log to HANDOFF.md…" | Added this progress log and the "keep this file current" rule (also in `CLAUDE.md`) | — |
 | 2026-12-17 | `b845c73` | yt-download skill and docs use `videos/channels/NN_name/` (Pi: `~/videos/channels/`). Skill rejects folder names not matching `^(\d+)_(.+)$`; fixed an unexpanded `"~/…"` in its quick reference | Installed skill copies (claude.ai, `~/.claude/skills/`) not yet synced; download quality |

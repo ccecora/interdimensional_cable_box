@@ -382,5 +382,6 @@ alias tvq='~/bin/tv-remote.sh quit'
 
 ## Reference Files in Project
 
-- `pi-panel-circuit.html` — GPIO wiring diagram for front panel connections
-- `photo.jpeg` — photo of the Pi Zero W with GPIO header labels
+- `docs/design/pi-panel-circuit.html` — GPIO wiring diagram for front panel connections (see `docs/hardware.md` for a pin correction)
+- `docs/images/pi-case-gpio-labels.jpg` — photo of the Pi Zero W case with GPIO header labels
+- `docs/images/front-panel-connectors.jpg` — photo of the PC front panel connectors

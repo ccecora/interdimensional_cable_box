@@ -18,5 +18,6 @@ Hard constraints:
 - bash + inline python3 only on the Pi; no socat/jq.
 - Pi: `ssh ironhide@192.168.1.151` (README also uses an `ssh pi` alias). Boot files are in `/boot/firmware/`.
 - The Pi's shell is bash: use `~/.bashrc`, not `.zshrc`.
-- `.context/`, `.claude/` and `videos/` are gitignored.
+- `.context/`, `.claude/` and `videos/` are gitignored. `docs/design/cyberdeck-tv-design.md` is the
+  canonical spec; `.context/` is an old local copy.
 - Ask before changing the Pi's boot config or wiring; settle HANDOFF §3 conflicts with the user.

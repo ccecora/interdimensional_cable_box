@@ -121,6 +121,30 @@ Steps suggested, not confirmed as applied:
 
 ## 8. Dev machines
 
+### Setting up a new computer
+
+Everything needed to continue is in Git except the items below.
+
+1. `git clone https://github.com/ccecora/interdimensional_cable_box.git`
+2. Tools: `brew install yt-dlp ffmpeg mpv` (macOS). Merging and cropping need ffmpeg.
+3. SSH to the Pi: `ssh ironhide@192.168.1.151` with the password set in Imager. The README's
+   `ssh pi` form needs a host alias in `~/.ssh/config`:
+   ```
+   Host pi
+     HostName 192.168.1.151
+     User ironhide
+   ```
+   Optionally `ssh-copy-id pi` for password-free control.
+4. Claude Code skill: `mkdir -p ~/.claude/skills/yt-download && cp docs/skills/yt-download/SKILL.md ~/.claude/skills/yt-download/`
+   (claude.ai has its own copy of the skill on your account).
+5. Videos are **not** in Git (`videos/` is ignored). The Pi's `~/videos/channels/` holds the
+   copies that play; pull them back with `scp -r pi:~/videos/channels videos/` if needed, or
+   re-download. Originals kept for re-cropping need to be copied over by hand.
+6. Not carried over and not needed: `.context/` (superseded by `docs/design/`) and
+   `.claude/settings.local.json` (local Claude Code permissions).
+
+### Machines used so far
+
 - **MacBook** (`macbookair`): the repo is cloned at
   `~/Desktop/projects/interdimensional_cable_box` (remote
   `github.com/ccecora/interdimensional_cable_box`). Used for SSH, Imager and downloads:

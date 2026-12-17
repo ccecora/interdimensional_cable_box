@@ -28,6 +28,9 @@
 | **OSD via `osd-overlay` + ASS `\frz90`** | Only mpv path that renders rotated text (see problem log) | `show-text`, `--osd-msg1` |
 | **OSD look: simple `CH 2: nature`, Terminus font, lime green `#00FF44`, 3 px black border, top-right** | User wanted a blocky retro-TV feel and minimal text | Richer "TV guide" text |
 | **Boot via `~/.bashrc` on tty1** (the Pi's shell is bash); SSH sessions never auto-launch | User asked for a shell-rc launch; the design originally said `.zshrc` | systemd unit (still viable) |
+| **Crop videos to the panel's portrait shape before they reach the Pi, with the user choosing where the crop sits** (planned) | `panscan=1` always crops around the centre, which can cut off the subject | Centre crop at playback time (today) |
+| **Do all cropping on the computer, never on the Pi** | Re-encoding on a Zero W would take far too long | Cropping on the Pi |
+| **Keep the uncropped original** of every video | Allows re-cropping later | Keeping only the cropped file |
 | **Power button: any press = graceful shutdown** | Simplicity; avoids SD corruption from pulled plugs | Long press = forced off |
 | **Power SW on GPIO3** | Only pin that also wakes a halted Pi | |
 | **330 Ω on each LED** | Limits current to protect GPIO | |

@@ -6,7 +6,9 @@ A Raspberry Pi Zero W cyberdeck built into an old PC case that behaves like a TV
 
 - Raspberry Pi Zero W running Raspbian Trixie (KMS driver `vc4-kms-v3d`)
 - 1024x728 HDMI monitor mounted vertically (portrait)
-- PC case front panel (POWER SW, RESET SW, POWER LED, HDD LED) wired to the Pi's GPIO per [.context/cyberdeck-tv-design.md](.context/cyberdeck-tv-design.md)
+- PC case front panel (POWER SW, RESET SW, POWER LED, HDD LED) wired to the Pi's GPIO per [docs/hardware.md](docs/hardware.md)
+
+Project status, roadmap and next steps: [HANDOFF.md](HANDOFF.md). Spec: [docs/design/cyberdeck-tv-design.md](docs/design/cyberdeck-tv-design.md).
 - Screen rotation done via KMS scanout (`video=HDMI-A-1:rotate=90` in `/boot/config.txt`)
 
 ## How it works
