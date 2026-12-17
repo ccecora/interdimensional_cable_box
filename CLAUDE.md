@@ -3,7 +3,11 @@
 Raspberry Pi Zero W "cable box" in an old PC case: plays local YouTube downloads as TV
 channels with mpv on a portrait monitor.
 
-Read `HANDOFF.md` first (status, open conflicts, next steps). The spec is
+Read `HANDOFF.md` first (status, open conflicts, next steps, progress log).
+
+**Keep `HANDOFF.md` current.** With every change, update its status sections (§3 conflicts,
+§4 roadmap, §5 done, §6 next steps) and add an entry at the top of §9 Progress log, in the
+same commit as the work. Update the other `docs/` files when the facts they record change. The spec is
 `docs/design/cyberdeck-tv-design.md`: build stage by stage, extend `bin/tv.sh` rather than
 rewriting it, and don't start a stage until the previous one passes its success criteria on
 the Pi.

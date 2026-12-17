@@ -1,9 +1,12 @@
 # Interdimensional Cable Box — Handoff
 
-> Status as of 2026-12-17. Compiled from the repo (last commit: "Add Stage 1: minimal
-> channel playlist loop") plus five claude.ai conversations in the "Interdimensional Cable
-> Box" project: initial Pi setup, power button, audio output, channel-surfing design, video
-> quality.
+> **Last updated 2026-12-17.** First compiled from the repo plus five claude.ai
+> conversations in the "Interdimensional Cable Box" project (initial Pi setup, power button,
+> audio output, channel-surfing design, video quality); changes since are in
+> [§9 Progress log](#9-progress-log).
+>
+> **Keep this file current.** Every change to the project updates the status here (§3–§6)
+> and adds an entry at the top of §9, in the same commit as the work.
 
 ## 1. What this project is
 
@@ -35,9 +38,10 @@ README.md          Project overview, control aliases, deploy (scp bin/tv.sh pi:~
 videos/channels/   (ignored) 0_short_clips/ (3 short mp4s), 6_sets_in_japanese_locations/ (1 mix)
 ```
 
-This handoff adds `HANDOFF.md`, `CLAUDE.md` and `docs/`. The yt-download skill is copied to
-`docs/skills/` because `.claude/` is ignored; the working copy is installed at
-`~/.claude/skills/yt-download/` on the Mac.
+Also committed: `HANDOFF.md`, `CLAUDE.md` and `docs/` (see §8). The yt-download skill's
+reference copy is in `docs/skills/` because `.claude/` is ignored; Claude Code uses the
+installed copy at `~/.claude/skills/yt-download/` on the Mac, and claude.ai has its own
+copy.
 
 ## 3. Open conflicts to settle with the user
 
@@ -47,7 +51,7 @@ This handoff adds `HANDOFF.md`, `CLAUDE.md` and `docs/`. The yt-download skill i
 | 2 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | `cat /sys/class/drm/card*-HDMI-A-1/modes` (1024x768 is a common panel mode; "728" may be a typo) |
 | 3 | **Download quality** | Skill uses `-f "best[height<=720]"`, later found to pick YouTube's low-quality pre-muxed streams | Test the fix in [§6](#6-next-steps) and update the skill |
 | 4 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Confirm the alias exists on each dev machine; pick one form |
-| 5 | **Two copies of the design doc** | `.context/` (ignored) and `docs/design/` (this commit) | Ask the user which to keep editing; suggest `docs/design/` and deleting `.context/` |
+| 5 | **Two copies of the design doc** | `.context/` (ignored) and `docs/design/` (committed in `d483809`) | Ask the user which to keep editing; suggest `docs/design/` and deleting `.context/` |
 
 Resolved by the repo's design doc (no longer open): the folder is `~/videos/channels/`;
 channels are `NN_name` parsed with `^(\d+)_(.+)$`, sorted by number, shown as
@@ -72,7 +76,7 @@ collected from the other conversations; their order is a proposal.
 | 4. Auto-launch on boot | TTY1 autolaunch, SSH sessions untouched, control aliases | Not started |
 | 5. Front panel | Power switch → graceful shutdown/wake, reset, power LED, HDD LED | Wiring designed; no software; physical wiring state unknown |
 | 6. USB controller | `--input c` reader | Future (design doc) |
-| Content track | yt-download skill: download quality | Skill works; quality fix pending |
+| Content track | yt-download skill | Works; paths fixed; **quality fix pending**; installed copies need syncing |
 
 ## 5. What's done
 
@@ -89,6 +93,9 @@ collected from the other conversations; their order is a proposal.
   plus a pin table and **one pin correction** in [docs/hardware.md](docs/hardware.md).
 - **yt-download skill:** interactive download → channel folder → optional copy to Pi →
   validation. Copy at [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md).
+  Uses `videos/channels/NN_name/` and rejects folder names that `tv.sh` would skip.
+- **Handoff docs** committed; Pi shell corrected to bash across the design doc, README and
+  docs.
 
 Not done or unconfirmed: Stages 2–6, power-button software, LED control, console autologin,
 whether the front panel is physically wired, whether the HDMI audio steps were applied,
@@ -111,7 +118,12 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
    ```
    and check with `git status --ignored`.
 
-3. **Fix download quality in the skill** (content track, can run in parallel).
+3. **Sync the installed skill copies** (pending since 2026-12-17). The repo copy has the
+   `videos/channels/` paths; the others don't yet:
+   - claude.ai: save the yt-download update proposed in chat.
+   - Claude Code on the Mac: `cp docs/skills/yt-download/SKILL.md ~/.claude/skills/yt-download/SKILL.md`
+
+   **Then fix download quality in the skill** (content track, can run in parallel).
    Proposed format string from the video-quality chat, **untested**:
    ```bash
    yt-dlp -f "bestvideo[height<=720][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=720][ext=mp4]+bestaudio/best[height<=720]" \
@@ -124,7 +136,7 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
 
 4. **Stage 2** per the design doc. Install `fonts-terminus` first. Wait for
    `/tmp/mpv.sock` to exist before sending the overlay. Keep the no-extra-dependencies rule
-   (bash + inline `python3`; no `socat`/`jq`). Answer open questions 2–3 here.
+   (bash + inline `python3`; no `socat`/`jq`). Answer the design doc's open questions 2–3 here.
 
 5. **Stage 3** per the design doc. Problems found while reviewing the design:
    - **Hand mpv the persisted playlist, not the folder.** Stage 1 passes the folder, so mpv
@@ -172,3 +184,18 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
 | [docs/pi-setup.md](docs/pi-setup.md) | Everything configured on the Pi that isn't in the repo; dev machines; state capture |
 | [docs/decisions-and-fixes.md](docs/decisions-and-fixes.md) | Decisions with reasons; problems hit and how they were fixed |
 | [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md) | The yt-download skill as last edited |
+
+## 9. Progress log
+
+Newest first. One entry per change: date, commit, what changed, what it leaves open. Update
+§3–§6 in the same commit. An entry can't contain its own commit's hash, so new entries name the
+commit by its subject line (`git log --grep` finds it); older entries use hashes.
+
+| Date | Commit | Change | Still open |
+|---|---|---|---|
+| 2026-12-17 | "Add progress log to HANDOFF.md…" | Added this progress log and the "keep this file current" rule (also in `CLAUDE.md`) | — |
+| 2026-12-17 | `b845c73` | yt-download skill and docs use `videos/channels/NN_name/` (Pi: `~/videos/channels/`). Skill rejects folder names not matching `^(\d+)_(.+)$`; fixed an unexpanded `"~/…"` in its quick reference | Installed skill copies (claude.ai, `~/.claude/skills/`) not yet synced; download quality |
+| 2026-12-17 | `c920b18` | User confirmed the Pi's shell is **bash**: design doc, README and docs now use `~/.bashrc`. The ignored `.context/` design doc was updated to match | — |
+| 2026-12-17 | `d483809` | Added `HANDOFF.md`, `CLAUDE.md`, `docs/` (hardware, Pi setup, decisions and fixes, verbatim design doc and wiring diagram, skill copy) | Conflicts in §3 |
+| 2026-05-17 | `5d6e820` | Stage 1: `bin/tv.sh` minimal channel playlist loop | — |
+| 2026-05-16 | `7430fd0` | README; `.context/` ignored | — |
