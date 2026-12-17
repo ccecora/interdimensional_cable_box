@@ -22,22 +22,73 @@ cropped, copied to the Pi or removed. The yt-download skill does this as its las
   - **Original** — where the uncropped original is kept (`—` if none).
   - **On Pi** — `yes`, `no`, or `?` if not checked.
   - **Added** — date downloaded.
+- **Type** and **Tone:** see [Channel types](#channel-types-draft). Both are for making sense
+  of the lineup while building it; viewers never see them.
+
+## Channel types (draft)
+
+The lineup should feel random to a viewer but make sense to the builder. These types are a
+first pass and expected to change.
+
+| Type | Meaning | Example |
+|---|---|---|
+| **network** | An entire pre-existing channel or block | Toonami |
+| **music** | A genre of music, like a radio station | lofi, 90s rock |
+| **show** | One specific TV show | SpongeBob |
+| **movie** | One specific movie | |
+| **place** | Slice of life or culture of a place | Japan |
+| **tv genre** | A genre of TV | game shows |
+| **game** | A video game | DDR |
+
+**Tone** is separate from type: `ironic`, `sincere`, or `?` (undecided). Many channels will
+be ironic, others won't.
+
+Ideas that don't fit the types cleanly yet, which may call for new types later:
+- **Star Wars** is a franchise (films, shows, games), not one movie.
+- **Young Money** is an artist collective / label, not a genre.
+- **Early YouTube** is an internet era or platform.
+- **DDR** could be **game** (gameplay footage) or **music** (its songs).
+- The existing **`0_short_clips`** is short internet clips (close to "early YouTube"), and
+  **`6_sets_in_japanese_locations`** is music and place at once.
 
 ## Lineup
 
-| # | Folder | Status | Theme | Videos |
-|---|---|---|---|---|
-| 0 | `0_short_clips` | collecting | Short clips (theme inferred from file names; confirm) | 3 |
-| 6 | `6_sets_in_japanese_locations` | collecting | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
+| # | Folder | Status | Type | Tone | Theme | Videos |
+|---|---|---|---|---|---|---|
+| 0 | `0_short_clips` | collecting | ? | ? | Short clips (theme inferred from file names; confirm) | 3 |
+| 6 | `6_sets_in_japanese_locations` | collecting | music / place? | ? | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
+
+**Numbering clash to settle:** the idea list below puts `05 japan` and `06 90s rock`, but the
+existing folder `6_sets_in_japanese_locations` already uses 6 and is probably the Japan
+channel. `0_short_clips` isn't in the idea list. Decide whether to renumber or rename those
+two folders (locally and on the Pi) before downloading into 05 or 06.
 
 ## Ideas
 
-Channels planned but without a folder yet. Give each a number and folder name when the first
-video is downloaded.
+Channels planned but without a folder yet. The folder is created, and the row moves to the
+Lineup, when the first video is downloaded. Types are **suggestions** (marked `?` where
+unsure) until the user confirms them.
 
-| Idea | Notes | Candidate videos |
-|---|---|---|
-| _(add ideas here)_ | | |
+The starting list (2026-12-17), "just to start":
+
+| # | Idea | Proposed folder | Type | Tone | Notes | Candidate videos |
+|---|---|---|---|---|---|---|
+| 01 | lofi | `01_lofi` | music | ? | | |
+| 02 | Toonami | `02_toonami` | network | ? | | |
+| 03 | DDR | `03_ddr` | game? | ? | Gameplay, or the songs as a music channel? | |
+| 04 | game shows | `04_game_shows` | tv genre | ? | | |
+| 05 | Japan | `05_japan` | place | ? | Clashes with existing `6_sets_in_japanese_locations` (see Lineup) | |
+| 06 | 90s rock | `06_90s_rock` | music | ? | Number 6 is taken by the existing Japan sets folder | |
+| 07 | SpongeBob | `07_spongebob` | show | ? | | |
+| 08 | Drake & Josh | `08_drake_and_josh` | show | ? | `&` avoided in the folder name | |
+| 09 | early YouTube | `09_early_youtube` | ? | ? | Internet era; no type fits yet | |
+| 10 | Star Wars | `10_star_wars` | movie? | ? | Franchise rather than one movie | |
+| 11 | Power Rangers | `11_power_rangers` | show | ? | | |
+| 12 | Japanese city pop | `12_japanese_city_pop` | music | ? | | |
+| 13 | Young Money | `13_young_money` | music? | ? | Artist collective / label | |
+
+Folder names follow `NN_name` (lowercase, underscores); the OSD would show them as e.g.
+`CH 8: drake and josh`.
 
 ## Channel details
 
