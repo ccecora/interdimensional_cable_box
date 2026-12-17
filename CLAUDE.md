@@ -13,5 +13,6 @@ Hard constraints:
 - mpv OSD must use `osd-overlay` with ASS `\frz90` (KMS rotates the screen after mpv renders).
 - bash + inline python3 only on the Pi; no socat/jq.
 - Pi: `ssh ironhide@192.168.1.151` (README also uses an `ssh pi` alias). Boot files are in `/boot/firmware/`.
+- The Pi's shell is bash: use `~/.bashrc`, not `.zshrc`.
 - `.context/`, `.claude/` and `videos/` are gitignored.
 - Ask before changing the Pi's boot config or wiring; settle HANDOFF §3 conflicts with the user.

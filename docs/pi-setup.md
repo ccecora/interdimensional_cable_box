@@ -10,6 +10,7 @@ output so the repo stops depending on memory.
 | Item | Value |
 |---|---|
 | Hostname | `Ironhide` |
+| Shell | **bash**. Aliases and the TTY1 autolaunch go in `~/.bashrc` (Pi OS's `~/.profile` sources it for login shells) |
 | User | `ironhide` (not the old default `pi`; SSH failed until the real username was used) |
 | IP | `192.168.1.151` on the home LAN. Not known to be a DHCP reservation; set one on the router so scripts can rely on it |
 | SSH | `ssh ironhide@192.168.1.151` (password set in Imager). `ironhide@raspberrypi.local` won't work because the hostname isn't `raspberrypi` |
@@ -141,7 +142,6 @@ next person doesn't rely on this file's guesses:
 ```bash
 ssh ironhide@192.168.1.151 '
   echo "== os ==";        cat /etc/os-release | head -4; uname -a
-  echo "== shell ==";     echo $SHELL
   echo "== cmdline ==";   cat /proc/cmdline
   echo "== config.txt (non-comment) =="; grep -v "^\s*#" /boot/firmware/config.txt | sed "/^\s*$/d"
   echo "== display modes =="; cat /sys/class/drm/card*-HDMI-A-1/modes 2>/dev/null
@@ -153,7 +153,7 @@ ssh ironhide@192.168.1.151 '
   echo "== videos ==";    find ~/videos -maxdepth 3 -type d 2>/dev/null
   echo "== deployed tv.sh =="; cat ~/bin/tv.sh 2>/dev/null
   echo "== services ==";  systemctl list-unit-files --state=enabled | grep -iE "power|tv" 
-  echo "== rc files ==";  ls -la ~/.bashrc ~/.bash_profile ~/.profile ~/.zshrc 2>/dev/null
+  echo "== rc files ==";  ls -la ~/.bashrc ~/.bash_profile ~/.profile 2>/dev/null
   echo "== bin ==";       ls -la ~/bin 2>/dev/null
 '
 ```

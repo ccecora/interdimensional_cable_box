@@ -13,7 +13,7 @@ Build a "TV channel" system that:
 - Supports channel up/down (forward and backward cycling)
 - Saves playback position (timestamp) per video so switching channels and switching back resumes mid-video
 - Displays a retro-styled OSD channel banner on switch
-- Launches automatically on boot via .zshrc
+- Launches automatically on boot via `~/.bashrc`
 - Is controlled primarily by local input on the Pi (keyboard now, USB controller later)
 - SSH control remains available as a peer transport for development and remote debugging
 
@@ -84,9 +84,9 @@ Add the named control pipe, `tv-remote.sh`, the local keyboard reader (`--input 
 
 ### Stage 4: Auto-launch on boot
 
-Wire `.zshrc` to auto-launch `tv.sh` on TTY1 and expose aliases for control from secondary SSH sessions.
+Wire `~/.bashrc` to auto-launch `tv.sh` on TTY1 and expose aliases for control from secondary SSH sessions.
 
-- **Files:** `.zshrc` additions
+- **Files:** `~/.bashrc` additions
 - **Success criteria:**
   - Pi boots → physical display shows the first channel within a few seconds of login on TTY1
   - Boot always starts on the first channel (channel index 0), regardless of what was playing in the prior session
@@ -104,7 +104,7 @@ Wire `.zshrc` to auto-launch `tv.sh` on TTY1 and expose aliases for control from
   - `display_rotate=3` does NOT work on Trixie/Bookworm — ignored by KMS driver
   - Cannot remove KMS overlay (`dtoverlay=vc4-kms-v3d`) — would lose hardware acceleration needed for video playback on Zero W
 - **Video player:** mpv
-- **Shell:** zsh
+- **Shell:** bash
 - **Python3:** available on the Pi
 
 ---
@@ -204,7 +204,7 @@ Note: `--osd-font` and `--osd-color` flags are NOT needed since OSD uses ASS inl
 One single bash script (`tv.sh`) running as a loop:
 
 ```
-boot → .zshrc → tv.sh
+boot → .bashrc → tv.sh
                   │
                   ├─ scan ~/videos/channels/ → build sorted channel list
                   ├─ load state from ~/.tv_state.json
@@ -345,9 +345,11 @@ ssh pi 'tv-remote.sh prev'
 ssh pi 'tv-remote.sh quit'
 ```
 
-### .zshrc Integration
+### .bashrc Integration
 
-```zsh
+Append to the end of `~/.bashrc`. On Pi OS, `~/.profile` sources `~/.bashrc` for login shells, so the TTY1 autologin shell runs it too.
+
+```bash
 export TV_DIR="$HOME/videos/channels"
 
 # Aliases for control (when SSHed into a second terminal)

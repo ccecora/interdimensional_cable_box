@@ -20,7 +20,7 @@ A Raspberry Pi Zero W cyberdeck built into an old PC case that behaves like a TV
 
 ## Control
 
-Local aliases (set in `.zshrc`):
+Local aliases (set in `~/.bashrc`):
 
 ```
 tv    # launch the daemon
@@ -36,7 +36,7 @@ ssh pi 'tv-remote.sh next'
 ssh pi 'tv-remote.sh prev'
 ```
 
-The daemon auto-launches on TTY1 via `.zshrc`. A physical USB controller is planned.
+The daemon auto-launches on TTY1 via `~/.bashrc`. A physical USB controller is planned.
 
 ## Dependencies
 

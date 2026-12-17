@@ -27,7 +27,7 @@
 | **State in `~/.tv_state.json`** | Simple, human-readable | sqlite |
 | **OSD via `osd-overlay` + ASS `\frz90`** | Only mpv path that renders rotated text (see problem log) | `show-text`, `--osd-msg1` |
 | **OSD look: simple `CH 2: nature`, Terminus font, lime green `#00FF44`, 3 px black border, top-right** | User wanted a blocky retro-TV feel and minimal text | Richer "TV guide" text |
-| **Boot via login shell rc on tty1**; SSH sessions never auto-launch | User asked for `.zshrc`/`.bashrc` launch | systemd unit (still viable) |
+| **Boot via `~/.bashrc` on tty1** (the Pi's shell is bash); SSH sessions never auto-launch | User asked for a shell-rc launch; the design originally said `.zshrc` | systemd unit (still viable) |
 | **Power button: any press = graceful shutdown** | Simplicity; avoids SD corruption from pulled plugs | Long press = forced off |
 | **Power SW on GPIO3** | Only pin that also wakes a halted Pi | |
 | **330 Ω on each LED** | Limits current to protect GPIO | |

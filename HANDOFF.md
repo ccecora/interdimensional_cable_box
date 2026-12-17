@@ -43,18 +43,18 @@ This handoff adds `HANDOFF.md`, `CLAUDE.md` and `docs/`. The yt-download skill i
 
 | # | Conflict | Evidence | How to settle |
 |---|---|---|---|
-| 1 | **Pi login shell** | Design doc and README assume zsh (`.zshrc`). Errors on the Pi read `-bash: /usr/bin/yt-dlp: …`, so the login shell is probably **bash** | `echo $SHELL` on the Pi. Use bash rc files or install zsh on purpose before Stage 4 |
-| 2 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | `cat /proc/cmdline`; then correct the README and design doc |
-| 3 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | `cat /sys/class/drm/card*-HDMI-A-1/modes` (1024x768 is a common panel mode; "728" may be a typo) |
-| 4 | **yt-download skill writes to the wrong place** | Skill saves to `videos/NN_name/`; the repo and design use `videos/channels/NN_name/`. On the Pi it copies to `~/videos/NN_name/` instead of `~/videos/channels/` | Update the skill's paths |
-| 5 | **Download quality** | Skill uses `-f "best[height<=720]"`, later found to pick YouTube's low-quality pre-muxed streams | Test the fix in [§6](#6-next-steps) and update the skill |
-| 6 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Confirm the alias exists on each dev machine; pick one form |
-| 7 | **Two copies of the design doc** | `.context/` (ignored) and `docs/design/` (this commit) | Ask the user which to keep editing; suggest `docs/design/` and deleting `.context/` |
+| 1 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | `cat /proc/cmdline`; then correct the README and design doc |
+| 2 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | `cat /sys/class/drm/card*-HDMI-A-1/modes` (1024x768 is a common panel mode; "728" may be a typo) |
+| 3 | **yt-download skill writes to the wrong place** | Skill saves to `videos/NN_name/`; the repo and design use `videos/channels/NN_name/`. On the Pi it copies to `~/videos/NN_name/` instead of `~/videos/channels/` | Update the skill's paths |
+| 4 | **Download quality** | Skill uses `-f "best[height<=720]"`, later found to pick YouTube's low-quality pre-muxed streams | Test the fix in [§6](#6-next-steps) and update the skill |
+| 5 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Confirm the alias exists on each dev machine; pick one form |
+| 6 | **Two copies of the design doc** | `.context/` (ignored) and `docs/design/` (this commit) | Ask the user which to keep editing; suggest `docs/design/` and deleting `.context/` |
 
 Resolved by the repo's design doc (no longer open): the folder is `~/videos/channels/`;
 channels are `NN_name` parsed with `^(\d+)_(.+)$`, sorted by number, shown as
 `CH <int>: <name with spaces>`; state is keyed by directory name; boot always starts on
-channel index 0.
+channel index 0. The Pi's login shell is **bash** (confirmed by the user), so Stage 4 uses
+`~/.bashrc`; the design doc and README were corrected from `.zshrc`.
 
 ## 4. Roadmap
 
@@ -98,7 +98,7 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
 
 1. **Capture the Pi's real state** with the command in
    [docs/pi-setup.md §9](docs/pi-setup.md#9-capture-the-real-state-of-the-pi), commit the
-   output, and settle conflicts 1–3 and 6 in §3.
+   output, and settle conflicts 1, 2 and 5 in §3.
 
 2. **Finish "Todo before Stage 2".** For the placeholder folders: `.gitignore` has
    `videos/`, and Git can't re-include files inside an ignored directory. Change it to
@@ -141,7 +141,8 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
 
 6. **Stage 4** per the design doc. Also needed and not in it: console autologin
    (`sudo raspi-config` → System Options → Boot / Auto Login → Console Autologin), and the
-   rc file of whichever shell §3 #1 turns up.
+   autolaunch line and aliases at the end of `~/.bashrc` (Pi OS's `~/.profile` sources it
+   for login shells).
 
 7. **Stage 5, front panel.** The user wants any power-button press to do a graceful
    shutdown (GPIO3 also wakes a halted Pi). A designed Python script + systemd service
