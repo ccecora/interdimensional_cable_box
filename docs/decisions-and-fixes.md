@@ -105,7 +105,7 @@ To test without a full script: start mpv in the background with
 3. Hard-coded `ironhide@192.168.1.151`.
 4. Organised by YouTube uploader with `%(channel)s/` → **user corrected:** "channel" means the
    project's own `NN_name` folders. (The skill then used `videos/NN_name/`, missing the
-   `channels/` level the repo uses; still to fix.)
+   `channels/` level the repo uses; corrected to `videos/channels/NN_name/`.)
 5. Final: prompts for URL, channel folder (lists existing ones), filename (offers the YouTube
    title), transfer y/n; validates `h264` and height ≤ 720; remote test play uses
    `--panscan=1 --video-rotate=270`.

@@ -132,7 +132,7 @@ Steps suggested, not confirmed as applied:
   macOS/Linux; use WSL or `winget`/`scoop` equivalents there.
 - **yt-download skill:** installed for Claude Code at `~/.claude/skills/yt-download/` on the
   Mac and as a claude.ai skill; reference copy in `docs/skills/`. It hard-codes
-  `ironhide@192.168.1.151` and still needs the path and quality fixes (HANDOFF §3).
+  `ironhide@192.168.1.151` and still needs the download-quality fix (HANDOFF §6 step 3).
 
 ## 9. Capture the real state of the Pi
 

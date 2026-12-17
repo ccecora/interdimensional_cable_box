@@ -33,18 +33,20 @@ sudo apt install ffmpeg mpv
 
 ## Channel folder convention
 
-Videos are stored in numbered channel subdirectories under `videos/` at the project root. The format is `N_name` where N is the channel number and name is a short label:
+Videos are stored in numbered channel folders under `videos/channels/` at the project root locally, and under `~/videos/channels/` on the Pi. Each folder is named `NN_name`: `NN` is the channel number (one or more digits, leading zeros optional) and `name` is a short label (underscores allowed):
 
 ```
-videos/
-├── 0_lofi/
+videos/channels/
+├── 01_lofi/
 │   ├── chill_beats.mp4
 │   └── rainy_day_mix.mp4
-├── 1_ambient/
+├── 02_ambient/
 │   └── forest_sounds.mp4
-└── 2_lectures/
+└── 03_lectures/
     └── intro_to_linux.mp4
 ```
+
+`tv.sh` only recognises folders matching `^(\d+)_(.+)$` and skips anything else, so every channel folder must follow this pattern.
 
 Channels are a user-defined organizational concept — they have nothing to do with the YouTube channel that posted the video.
 
@@ -67,16 +69,16 @@ If the user provides just a video ID, construct the full URL.
 List any existing channel folders so the user can pick one or create a new one:
 
 ```bash
-ls -d videos/*/ 2>/dev/null || echo "(no channels yet)"
+ls -d videos/channels/*/ 2>/dev/null || echo "(no channels yet)"
 ```
 
 Then ask:
 
 > **Which channel should this go in?**
-> Existing channels: `0_lofi`, `1_ambient` (or whatever exists)
-> Pick one, or name a new one (e.g. `3_tutorials`).
+> Existing channels: `01_lofi`, `02_ambient` (or whatever exists)
+> Pick one, or name a new one (e.g. `04_tutorials`).
 
-Use their answer as the folder name under `videos/`.
+Use their answer as the folder name under `videos/channels/`. If a new name doesn't match `NN_name` (digits, underscore, label), ask again: `tv.sh` would ignore it.
 
 ### Step 3: Ask the user for the video filename
 
@@ -98,8 +100,8 @@ Use their answer as the filename (append `.mp4` if they don't include it). Sanit
 With the user's channel folder and title confirmed, run:
 
 ```bash
-mkdir -p "videos/CHANNEL"
-yt-dlp -f "best[height<=720]" -o "videos/CHANNEL/TITLE.mp4" "URL"
+mkdir -p "videos/channels/CHANNEL"
+yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/TITLE.mp4" "URL"
 ```
 
 Key decisions baked in:
@@ -111,7 +113,7 @@ If the user requests a specific resolution, respect it, but warn if it exceeds 7
 If the download fails with a format error:
 1. Run `yt-dlp --list-formats "URL"` to see available formats
 2. Pick the best available H.264 mp4 format at or below 720p
-3. Retry with the specific format code: `yt-dlp -f FORMAT_CODE -o "videos/CHANNEL/TITLE.mp4" "URL"`
+3. Retry with the specific format code: `yt-dlp -f FORMAT_CODE -o "videos/channels/CHANNEL/TITLE.mp4" "URL"`
 
 If the download fails with extraction or 429 errors, the user likely needs to update yt-dlp:
 ```bash
@@ -128,8 +130,8 @@ After download completes, ask:
 If yes:
 
 ```bash
-ssh ironhide@192.168.1.151 'mkdir -p ~/videos/CHANNEL'
-scp "videos/CHANNEL/TITLE.mp4" ironhide@192.168.1.151:~/videos/CHANNEL/
+ssh ironhide@192.168.1.151 'mkdir -p ~/videos/channels/CHANNEL'
+scp "videos/channels/CHANNEL/TITLE.mp4" ironhide@192.168.1.151:~/videos/channels/CHANNEL/
 ```
 
 - Hostname: `Ironhide` / User: `ironhide` / IP: `192.168.1.151`
@@ -141,8 +143,8 @@ After downloading (and optional transfer), validate the file is playable and at 
 **Check file size and codec/resolution:**
 
 ```bash
-ls -lh "videos/CHANNEL/TITLE.mp4"
-ffprobe -v error -show_entries stream=codec_name,width,height,duration -of default=noprint_wrappers=1 "videos/CHANNEL/TITLE.mp4"
+ls -lh "videos/channels/CHANNEL/TITLE.mp4"
+ffprobe -v error -show_entries stream=codec_name,width,height,duration -of default=noprint_wrappers=1 "videos/channels/CHANNEL/TITLE.mp4"
 ```
 
 **Verify the ffprobe output meets all three criteria:**
@@ -158,13 +160,13 @@ If any check fails, report the issue to the user:
 **Play the first 5 seconds to visually confirm:**
 
 ```bash
-mpv --length=5 "videos/CHANNEL/TITLE.mp4"
+mpv --length=5 "videos/channels/CHANNEL/TITLE.mp4"
 ```
 
 **Remote validation (if transferred to Pi):**
 
 ```bash
-ssh ironhide@192.168.1.151 'ffprobe -v error -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 ~/videos/CHANNEL/TITLE.mp4 && mpv --length=5 --panscan=1 --video-rotate=270 ~/videos/CHANNEL/TITLE.mp4'
+ssh ironhide@192.168.1.151 'ffprobe -v error -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 ~/videos/channels/CHANNEL/TITLE.mp4 && mpv --length=5 --panscan=1 --video-rotate=270 ~/videos/channels/CHANNEL/TITLE.mp4'
 ```
 
 Remote validation plays with `--panscan=1 --video-rotate=270` to confirm it looks correct on the vertical display. If playback stutters on the Pi, the resolution or codec is too heavy — redownload at `height<=480`.
@@ -174,13 +176,13 @@ Remote validation plays with `--panscan=1 --video-rotate=270` to confirm it look
 After validation passes, remind the user how to play the full video:
 
 ```
-mpv "videos/CHANNEL/TITLE.mp4"
+mpv "videos/channels/CHANNEL/TITLE.mp4"
 ```
 
 If they have `~/.config/mpv/mpv.conf` set up with `panscan=1` and `video-rotate=270`, no extra flags are needed. Otherwise:
 
 ```
-mpv --panscan=1 --video-rotate=270 "videos/CHANNEL/TITLE.mp4"
+mpv --panscan=1 --video-rotate=270 "videos/channels/CHANNEL/TITLE.mp4"
 ```
 
 ## Batch downloads
@@ -188,32 +190,32 @@ mpv --panscan=1 --video-rotate=270 "videos/CHANNEL/TITLE.mp4"
 For multiple URLs, ask the user for the channel folder once (all videos go in the same folder). Titles use YouTube defaults for batch to avoid prompting per-video.
 
 ```bash
-mkdir -p "videos/CHANNEL"
-yt-dlp -f "best[height<=720]" -o "videos/CHANNEL/%(title)s.mp4" "URL1" "URL2" "URL3"
+mkdir -p "videos/channels/CHANNEL"
+yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/%(title)s.mp4" "URL1" "URL2" "URL3"
 ```
 
 If the user provides a playlist URL, ask whether they want the full playlist or specific videos. Ask for the channel folder name. For full playlists:
 
 ```bash
-mkdir -p "videos/CHANNEL"
-yt-dlp -f "best[height<=720]" -o "videos/CHANNEL/%(title)s.mp4" "PLAYLIST_URL"
+mkdir -p "videos/channels/CHANNEL"
+yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/%(title)s.mp4" "PLAYLIST_URL"
 ```
 
 After batch download, validate all files at once:
 
 ```bash
-for f in videos/CHANNEL/*.mp4; do echo "=== $f ==="; ffprobe -v error -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 "$f"; done
+for f in videos/channels/CHANNEL/*.mp4; do echo "=== $f ==="; ffprobe -v error -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 "$f"; done
 ```
 
 ## Quick reference
 
 | What | Command |
 |---|---|
-| List channels | `ls -d videos/*/` |
+| List channels | `ls -d videos/channels/*/` |
 | Fetch video title | `yt-dlp --print title --skip-download "URL"` |
-| Download single video | `yt-dlp -f "best[height<=720]" -o "videos/CHANNEL/TITLE.mp4" "URL"` |
+| Download single video | `yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/TITLE.mp4" "URL"` |
 | List available formats | `yt-dlp --list-formats "URL"` |
 | Validate file | `ffprobe -v error -show_entries stream=codec_name,width,height,duration -of default=noprint_wrappers=1 "FILE"` |
-| Transfer to Pi | `scp -r "videos/CHANNEL" ironhide@192.168.1.151:~/videos/` |
-| Play on Pi | `mpv "~/videos/CHANNEL/TITLE.mp4"` |
+| Transfer to Pi | `scp -r "videos/channels/CHANNEL" ironhide@192.168.1.151:~/videos/channels/` |
+| Play on Pi | `mpv "$HOME/videos/channels/CHANNEL/TITLE.mp4"` |
 | Update yt-dlp | `pip3 install yt-dlp --upgrade --break-system-packages` |
