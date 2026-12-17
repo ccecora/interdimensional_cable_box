@@ -1,0 +1,17 @@
+# Interdimensional Cable Box
+
+Raspberry Pi Zero W "cable box" in an old PC case: plays local YouTube downloads as TV
+channels with mpv on a portrait monitor.
+
+Read `HANDOFF.md` first (status, open conflicts, next steps). The spec is
+`docs/design/cyberdeck-tv-design.md`: build stage by stage, extend `bin/tv.sh` rather than
+rewriting it, and don't start a stage until the previous one passes its success criteria on
+the Pi.
+
+Hard constraints:
+- Pi Zero W, Pi OS Lite 32-bit (Trixie). H.264 only, ≤720p. Keep the KMS driver.
+- mpv OSD must use `osd-overlay` with ASS `\frz90` (KMS rotates the screen after mpv renders).
+- bash + inline python3 only on the Pi; no socat/jq.
+- Pi: `ssh ironhide@192.168.1.151` (README also uses an `ssh pi` alias). Boot files are in `/boot/firmware/`.
+- `.context/`, `.claude/` and `videos/` are gitignored.
+- Ask before changing the Pi's boot config or wiring; settle HANDOFF §3 conflicts with the user.

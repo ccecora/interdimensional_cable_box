@@ -1,0 +1,180 @@
+# Pi setup not captured in the repo
+
+Everything here was configured by hand over SSH and lives only on the Pi's SD card.
+Items marked **unconfirmed** were suggested in a conversation but never confirmed as
+applied. Run the commands in [§9](#9-capture-the-real-state-of-the-pi) and commit the
+output so the repo stops depending on memory.
+
+## 1. Identity and access
+
+| Item | Value |
+|---|---|
+| Hostname | `Ironhide` |
+| User | `ironhide` (not the old default `pi`; SSH failed until the real username was used) |
+| IP | `192.168.1.151` on the home LAN. Not known to be a DHCP reservation; set one on the router so scripts can rely on it |
+| SSH | `ssh ironhide@192.168.1.151` (password set in Imager). `ironhide@raspberrypi.local` won't work because the hostname isn't `raspberrypi` |
+| Password reset | If locked out: reflash with Imager (fastest), or put a `userconf.txt` (`user:hashed-password`) on the boot partition |
+| Remote desktop | Not available. Raspberry Pi Connect needs a 64-bit OS with Wayland (Pi 4/5/400 class) |
+
+## 2. OS image
+
+- **Raspberry Pi OS Lite (32-bit)**, Debian 13 **Trixie** (`cat /etc/os-release`).
+- Flashed with **Raspberry Pi Imager**, macOS build. In Imager's settings (gear icon):
+  hostname, SSH enabled, username/password, Wi-Fi SSID/password, all set before writing,
+  so the Pi boots headless and joins Wi-Fi with no keyboard or monitor.
+- Boot files live in **`/boot/firmware/`** on Trixie (not `/boot/`).
+- Display driver: KMS, `dtoverlay=vc4-kms-v3d` in `config.txt`. **Keep it**; removing it
+  kills hardware video acceleration.
+
+## 3. Display rotation
+
+The panel is mounted vertically. History of what was tried:
+
+| Attempt | Where | Result |
+|---|---|---|
+| `display_rotate=1` | `config.txt`, under `[all]` | No effect: legacy firmware setting, ignored by KMS |
+| `video=HDMI-A-1:rotate=90` | `config.txt`, under `[all]` | No effect at the time. `video=` is a **kernel command-line** option; it belongs in `cmdline.txt` |
+| `fbcon=rotate:3` (270°) | appended to the single line in `/boot/firmware/cmdline.txt` | Suggested to rotate the text console; **result unconfirmed** |
+| `video=HDMI-A-1:rotate=90` | reported later as "already specified in my boot config" | **Active**: OSD testing showed mpv's output being rotated after rendering |
+
+**Believed current state:** KMS scanout rotation `video=HDMI-A-1:rotate=90` is active
+(most likely in `cmdline.txt`, despite the design doc saying `config.txt`), and mpv adds
+`--video-rotate=270`. That combination was confirmed by eye to show video correctly. Verify
+with `cat /proc/cmdline` and `grep -n rotate /boot/firmware/config.txt`.
+
+Rotation values: `rotate=90` is clockwise, `rotate=270` counter-clockwise; for fbcon,
+`1` = 90° clockwise, `3` = 270°.
+
+## 4. mpv
+
+Installed with `sudo apt install mpv`.
+
+`~/.config/mpv/mpv.conf` (believed contents):
+
+```
+panscan=1
+video-rotate=270
+```
+
+**Unconfirmed** additions from the audio conversation:
+
+```
+ao=alsa
+audio-device=alsa/default
+```
+
+- `panscan=1` crops the sides so the video fills the portrait screen with no black bars
+  (user's explicit preference).
+- `video-rotate=270` pairs with the KMS rotation above. If the rotation setup changes, retest.
+- Whether mpv is actually using hardware decoding on the Zero W has **not** been checked.
+  Look at `mpv -v` output or the `hwdec-current` property.
+
+Channel-engine launch flags (confirmed working in testing):
+
+```bash
+mpv --panscan=1 --video-rotate=270 \
+  --input-ipc-server=/tmp/mpv.sock \
+  --really-quiet --no-terminal --fs --loop-playlist \
+  <files>
+```
+
+## 5. Audio (HDMI → monitor aux jack) — unconfirmed
+
+Steps suggested, not confirmed as applied:
+
+1. `/boot/firmware/config.txt`: `hdmi_drive=2` (force HDMI audio mode). The conversation
+   also suggested `audio_pwm_mode=515`, which concerns the analog PWM output and is
+   irrelevant here. These are legacy-firmware settings; under KMS check whether they matter.
+2. `aplay -l` to find the HDMI card number.
+3. `/etc/asound.conf`:
+   ```
+   defaults.pcm.card 0
+   defaults.pcm.device 0
+   defaults.ctl.card 0
+   ```
+   (adjust to the card `aplay -l` shows)
+4. mpv.conf: `ao=alsa`, `audio-device=alsa/default`.
+5. Test: `aplay /usr/share/sounds/alsa/Noise.wav`, then a video.
+
+## 6. Packages and tools on the Pi
+
+| Tool | How it was installed | Notes |
+|---|---|---|
+| mpv | `apt` | |
+| yt-dlp | `sudo apt remove yt-dlp`, then `sudo pip3 install yt-dlp --break-system-packages` | Lands in **`/usr/local/bin/yt-dlp`**. After switching, bash had cached `/usr/bin/yt-dlp`; `hash -r` fixed it. Update with `sudo pip3 install -U yt-dlp --break-system-packages` |
+| python3-pip | `sudo apt install python3-pip` (if missing) | `--break-system-packages` is needed because Trixie blocks global pip installs; harmless for a standalone CLI |
+| ffmpeg / ffprobe | `sudo apt install ffmpeg` | Needed for validation and for merging DASH video+audio |
+| python3 | preinstalled | Used for JSON and the mpv socket in `tv.sh` |
+| fonts-terminus | **not yet installed** | `sudo apt install fonts-terminus`, needed for the OSD |
+
+## 7. Video storage on the Pi
+
+- Channels live in `~/videos/channels/NN_name/` (parsing rules in the design doc). Videos
+  are copied from a dev machine with `scp`; the repo's local copies under
+  `videos/channels/` are gitignored.
+- Early tests used files such as `videos/raw/french_house_to_whimsically_vibe_to_720.mp4`.
+- Whether the repo's `bin/tv.sh` is deployed to `~/bin/tv.sh` is unconfirmed
+  (README: `scp bin/tv.sh pi:~/bin/tv.sh`).
+- Optional USB storage: `lsblk`, then `sudo mkdir -p /mnt/usb && sudo mount /dev/sda1 /mnt/usb`.
+  Needs an OTG hub if anything else uses the single USB data port.
+
+## 8. Dev machines
+
+- **MacBook** (`macbookair`): the repo is cloned at
+  `~/Desktop/projects/interdimensional_cable_box` (remote
+  `github.com/ccecora/interdimensional_cable_box`). Used for SSH, Imager and downloads:
+  `brew install yt-dlp ffmpeg mpv`. `pip install mpv` installs a Python binding, not the
+  player; uninstall it if present. The README's `ssh pi` implies a `pi` host alias in
+  `~/.ssh/config`.
+- **Windows PC** (`jazz`): another clone at
+  `C:\Users\chase\projects\interdimensional_cable_box`. The skill's install commands assume
+  macOS/Linux; use WSL or `winget`/`scoop` equivalents there.
+- **yt-download skill:** installed for Claude Code at `~/.claude/skills/yt-download/` on the
+  Mac and as a claude.ai skill; reference copy in `docs/skills/`. It hard-codes
+  `ironhide@192.168.1.151` and still needs the path and quality fixes (HANDOFF §3).
+
+## 9. Capture the real state of the Pi
+
+Run from a dev machine and commit the output (for example as `docs/pi-state.txt`) so the
+next person doesn't rely on this file's guesses:
+
+```bash
+ssh ironhide@192.168.1.151 '
+  echo "== os ==";        cat /etc/os-release | head -4; uname -a
+  echo "== shell ==";     echo $SHELL
+  echo "== cmdline ==";   cat /proc/cmdline
+  echo "== config.txt (non-comment) =="; grep -v "^\s*#" /boot/firmware/config.txt | sed "/^\s*$/d"
+  echo "== display modes =="; cat /sys/class/drm/card*-HDMI-A-1/modes 2>/dev/null
+  echo "== mpv.conf ==";  cat ~/.config/mpv/mpv.conf 2>/dev/null
+  echo "== asound.conf =="; cat /etc/asound.conf 2>/dev/null
+  echo "== audio devices =="; aplay -l 2>/dev/null
+  echo "== tools ==";     which mpv yt-dlp ffprobe python3; yt-dlp --version; mpv --version | head -1
+  echo "== fonts ==";     fc-list | grep -i terminus
+  echo "== videos ==";    find ~/videos -maxdepth 3 -type d 2>/dev/null
+  echo "== deployed tv.sh =="; cat ~/bin/tv.sh 2>/dev/null
+  echo "== services ==";  systemctl list-unit-files --state=enabled | grep -iE "power|tv" 
+  echo "== rc files ==";  ls -la ~/.bashrc ~/.bash_profile ~/.profile ~/.zshrc 2>/dev/null
+  echo "== bin ==";       ls -la ~/bin 2>/dev/null
+'
+```
+
+## 10. Everyday commands (from the "Cyberdeck Video Commands" cheat sheet)
+
+```bash
+# Download (current skill format; see HANDOFF §6 for the quality fix)
+yt-dlp -f "best[height<=720]" "URL" -o video.mp4
+
+# Stream without downloading (the Zero W can't decode higher than ~480p live)
+yt-dlp -f "best[height<=480]" -o - "URL" | mpv -
+
+# Play
+mpv video.mp4                                     # with mpv.conf in place
+mpv --panscan=1 --video-rotate=270 video.mp4      # without it
+
+# Copy from a dev machine
+scp video.mp4 ironhide@192.168.1.151:~/
+
+# Inspect a file
+ffprobe -v error -show_entries stream=codec_name,width,height,duration -of default=noprint_wrappers=1 video.mp4
+yt-dlp --list-formats "URL"
+```
