@@ -38,7 +38,7 @@ docs/              Spec, hardware, Pi setup, decisions, photos, skill copy (see 
 .gitignore         Python template + .context/, .claude/, videos/
 .context/          (ignored, original Mac only) old copy of the design doc
 .claude/           (ignored) local Claude Code settings
-videos/channels/   (ignored) 0_short_clips/ (3 short mp4s), 6_sets_in_japanese_locations/ (1 mix)
+videos/channels/   (ignored) 0_short_clips/ (3 short mp4s), 05_sets_in_japanese_locations/ (1 mix)
 ```
 
 **On a new computer:** follow [docs/pi-setup.md §8](docs/pi-setup.md#8-dev-machines)
@@ -239,6 +239,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-17 | "Track channel specificity instead of tone; make the Japan sets channel 05…" | `docs/channels.md`: dropped the Tone column (too blurry to track) for **Specificity** (broad / specific / niche). Renamed local folder `6_sets_in_japanese_locations` → `05_sets_in_japanese_locations`, replacing the "05 Japan" idea; `0_short_clips` stays channel 0 | Rename the folder on the Pi too, if it's there; confirm suggested types and specificity |
 | 2026-12-17 | "Add first 13 channel ideas and draft channel types…" | `docs/channels.md`: 13 channel ideas (01 lofi … 13 Young Money) with proposed folders; a draft list of channel types (network, music, show, movie, place, tv genre, game) plus a separate tone (ironic/sincere); suggested type per idea | Confirm types and tones; ideas that don't fit a type (Star Wars, Young Money, early YouTube); numbering clash between `05 japan`/`06 90s rock` and the existing `6_sets_in_japanese_locations`, and where `0_short_clips` fits |
 | 2026-12-17 | "Add docs/channels.md to track channels and downloads…" | New `docs/channels.md`: lineup, ideas, and a row per downloaded video (source, duration, resolution, crop offset, original, on Pi). Seeded with the 4 files on the original MacBook (all 360p, source URLs unknown). yt-download skill gained Step 8 to keep it updated | Source URLs of existing videos; which files are on the Pi; installed skill copies to sync |
 | 2026-12-17 | "Make the repo self-contained…" | Readied the repo for work on another computer: committed the `.gitignore` change (`.claude/`), made `docs/design/` the canonical design doc (README no longer links to the ignored `.context/`), added the two project photos to `docs/images/` (cropped, location data removed; the case label confirms pin 18 is GPIO24), added a new-computer setup checklist. Recorded crop decisions: keep originals; always crop on the computer | Where originals live; one vs several crop offsets; how to pick the offset |
