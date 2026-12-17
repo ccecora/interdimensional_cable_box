@@ -76,7 +76,7 @@ collected from the other conversations; their order is a proposal.
 | 4. Auto-launch on boot | TTY1 autolaunch, SSH sessions untouched, control aliases | Not started |
 | 5. Front panel | Power switch → graceful shutdown/wake, reset, power LED, HDD LED | Wiring designed; no software; physical wiring state unknown |
 | 6. USB controller | `--input c` reader | Future (design doc) |
-| Content track | yt-download skill | Works; paths fixed; **quality fix pending**; installed copies need syncing |
+| Content track | yt-download skill | Works; paths fixed; **quality fix pending**; **crop-to-portrait with manual centering planned**; installed copies need syncing |
 
 ## 5. What's done
 
@@ -134,11 +134,44 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
    looks better on the panel, and it plays smoothly on the Pi. Update the installed skill
    (`~/.claude/skills/yt-download/`) and the copy in `docs/skills/`.
 
-4. **Stage 2** per the design doc. Install `fonts-terminus` first. Wait for
+4. **Crop each video to the portrait frame, centred by hand** (content track; added
+   2026-12-17, not started). Today mpv's `panscan=1` fills the portrait panel by cutting the
+   sides off every landscape video, always around the centre, so the important part of the
+   picture can end up off-screen. The user wants the skill to produce videos already cropped
+   to the panel's shape, with the user watching each video and choosing where the crop sits.
+
+   What the crop is: the full height of the source and a strip of width
+   `source_height × panel_width ÷ panel_height`. For a 1280x720 source on a 728x1024 portrait
+   panel that is **512x720** (about 40% of the frame). The width depends on the real panel
+   resolution, so settle §3 conflict 2 first (1024x768 would give 540; 1080x728 gives 485).
+
+   Sketch of the flow, to confirm with the user:
+   1. Download as today (after the quality fix).
+   2. Preview on the Mac with the crop box applied and let the user move it until the right
+      content is in view, e.g. `mpv --video-crop=512x720+X+0 file.mp4` (mpv ≥ 0.38) or
+      ffmpeg still frames with the box drawn at a few candidate offsets.
+   3. Record the chosen offset `X` and bake it in:
+      `ffmpeg -i in.mp4 -vf "crop=512:720:X:0" -c:v libx264 -pix_fmt yuv420p -c:a copy out.mp4`.
+      Cropping forces a re-encode; keep it H.264 so the Zero W can decode it.
+   4. Validate as today, plus check the output is 512x720 (or the agreed size), and test-play
+      on the Pi.
+
+   Side benefits: smaller files and less decoding work for the Zero W. Retest the mpv
+   rotation flags with portrait-shaped files; with the aspect already matching, `panscan`
+   should become a no-op.
+
+   Open questions for the user:
+   - One fixed offset per video, or different offsets for different parts of a video
+     (for example, a set where the subject moves around)?
+   - How to pick the offset: an interactive preview, or choosing from a few framed stills?
+   - Keep the uncropped original (for re-cropping later) or only the cropped file?
+   - Crop on the Mac at download time (fast), never on the Pi (too slow)?
+
+5. **Stage 2** per the design doc. Install `fonts-terminus` first. Wait for
    `/tmp/mpv.sock` to exist before sending the overlay. Keep the no-extra-dependencies rule
    (bash + inline `python3`; no `socat`/`jq`). Answer the design doc's open questions 2–3 here.
 
-5. **Stage 3** per the design doc. Problems found while reviewing the design:
+6. **Stage 3** per the design doc. Problems found while reviewing the design:
    - **Hand mpv the persisted playlist, not the folder.** Stage 1 passes the folder, so mpv
      plays alphabetically; the design also persists a shuffled playlist and resumes by
      `video_index`. Those only line up if mpv gets the files in saved order (argument list
@@ -151,12 +184,12 @@ whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi.
    - Only `osd-overlay` renders rotated text; `show-text` and `--osd-msg1` don't.
    - Ask open question 1 (reshuffle vs same order after a full cycle).
 
-6. **Stage 4** per the design doc. Also needed and not in it: console autologin
+7. **Stage 4** per the design doc. Also needed and not in it: console autologin
    (`sudo raspi-config` → System Options → Boot / Auto Login → Console Autologin), and the
    autolaunch line and aliases at the end of `~/.bashrc` (Pi OS's `~/.profile` sources it
    for login shells).
 
-7. **Stage 5, front panel.** The user wants any power-button press to do a graceful
+8. **Stage 5, front panel.** The user wants any power-button press to do a graceful
    shutdown (GPIO3 also wakes a halted Pi). A designed Python script + systemd service
    exists, but `dtoverlay=gpio-shutdown` does the same with no code; propose it. Fix the
    HDD LED ground pin before wiring. See [docs/hardware.md](docs/hardware.md).
@@ -193,6 +226,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-17 | "Plan crop-to-portrait with manual centering…" | New action item (§6 step 4): the yt-download skill should crop each video to the portrait panel's shape, with the user choosing where the crop sits; flow sketched, crop size worked out | Open questions in §6 step 4; crop size depends on §3 conflict 2 |
 | 2026-12-17 | "Add progress log to HANDOFF.md…" | Added this progress log and the "keep this file current" rule (also in `CLAUDE.md`) | — |
 | 2026-12-17 | `b845c73` | yt-download skill and docs use `videos/channels/NN_name/` (Pi: `~/videos/channels/`). Skill rejects folder names not matching `^(\d+)_(.+)$`; fixed an unexpanded `"~/…"` in its quick reference | Installed skill copies (claude.ai, `~/.claude/skills/`) not yet synced; download quality |
 | 2026-12-17 | `c920b18` | User confirmed the Pi's shell is **bash**: design doc, README and docs now use `~/.bashrc`. The ignored `.context/` design doc was updated to match | — |
