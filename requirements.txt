@@ -1,0 +1,3 @@
+# Dev-machine tooling (tools/cabletv.py). "default" adds yt-dlp-ejs, which YouTube downloads need.
+# Unpinned on purpose: YouTube changes often and old yt-dlp versions stop working.
+yt-dlp[default]

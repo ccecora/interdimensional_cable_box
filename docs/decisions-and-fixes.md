@@ -31,6 +31,7 @@
 | **Crop videos to the panel's portrait shape before they reach the Pi, with the user choosing where the crop sits** (planned) | `panscan=1` always crops around the centre, which can cut off the subject | Centre crop at playback time (today) |
 | **Do all cropping on the computer, never on the Pi** | Re-encoding on a Zero W would take far too long | Cropping on the Pi |
 | **Keep the uncropped original** of every video | Allows re-cropping later | Keeping only the cropped file |
+| **Dev tooling is one Python script, `tools/cabletv.py`**, standard library only, with yt-dlp in `.venv` | Same commands on macOS, Windows and Linux | Per-OS shell scripts; WSL; Docker (the crop preview needs a local window) |
 | **Power button: any press = graceful shutdown** | Simplicity; avoids SD corruption from pulled plugs | Long press = forced off |
 | **Power SW on GPIO3** | Only pin that also wakes a halted Pi | |
 | **330 Ω on each LED** | Limits current to protect GPIO | |
@@ -98,7 +99,7 @@ To test without a full script: start mpv in the background with
 | `HTTP Error 429`, `nsig extraction failed`, "YouTube is forcing SABR streaming", `Requested format is not available` | apt's yt-dlp was months out of date | Remove apt package; `sudo pip3 install yt-dlp --break-system-packages` |
 | `-bash: /usr/bin/yt-dlp: No such file or directory` | bash cached the old path | `hash -r` (new binary is `/usr/local/bin/yt-dlp`) |
 | `bestvideo[ext=mp4]+bestaudio[ext=m4a]` failed | Same stale yt-dlp; over-specific selector | Fell back to `best[height<=720]` |
-| Downloads look poor | `best[height<=720]` picks pre-muxed streams that YouTube caps around 360p–480p | Use DASH `bestvideo…+bestaudio` with `vcodec^=avc1` and `--merge-output-format mp4` (proposed, **untested**; see HANDOFF §6) |
+| Downloads look poor | `best[height<=720]` picks pre-muxed streams that YouTube caps around 360p–480p | Use DASH `bestvideo…+bestaudio` with `vcodec^=avc1` and `--merge-output-format mp4` (**fixed** 2026-12-22 in `tools/cabletv.py`: the same video went from 640x360 to 1280x720) |
 | `mpv: command not found` on the Mac after `pip install mpv` | That package is a Python binding | `pip3 uninstall mpv; brew install mpv` |
 
 ### Skill iterations (yt-download)

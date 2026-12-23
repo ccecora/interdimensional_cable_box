@@ -16,20 +16,16 @@ Download YouTube videos as H.264 mp4 files, optimized for a vertical 1080x728 cy
 
 ## Prerequisites
 
-- `yt-dlp` must be installed on the machine running the download
-- `ssh`/`scp` access to the Pi is required for transfer (optional)
-- `ffprobe` (part of ffmpeg) must be installed for validation
-
-Confirm prerequisites are met before running commands. If not installed:
+Downloading and validating go through `tools/cabletv.py` in the project repo, which works the
+same on macOS, Windows and Linux. Run every command from the repo root. Use `python3` where
+`python` doesn't exist (macOS, Linux).
 
 ```bash
-# macOS
-brew install yt-dlp ffmpeg mpv
-
-# Pi / Linux
-pip3 install yt-dlp --break-system-packages
-sudo apt install ffmpeg mpv
+python tools/cabletv.py doctor
 ```
+
+If anything is reported MISSING, follow the hint it prints (setup: `docs/pi-setup.md` §8).
+`ssh`/`scp` are only needed for the transfer to the Pi.
 
 ## Channel folder convention
 
@@ -68,9 +64,7 @@ If the user provides just a video ID, construct the full URL.
 
 List any existing channel folders so the user can pick one or create a new one:
 
-```bash
-ls -d videos/channels/*/ 2>/dev/null || echo "(no channels yet)"
-```
+Look in `videos/channels/` (it may not exist yet).
 
 Also read the **Lineup** and **Ideas** tables in `docs/channels.md`: they list planned channels
 that don't have a folder yet, and channels whose files live on another computer.
@@ -85,10 +79,11 @@ Use their answer as the folder name under `videos/channels/`. If a new name does
 
 ### Step 3: Ask the user for the video filename
 
-Fetch the YouTube title to offer as a default:
+Fetch the YouTube title to offer as a default (Windows: `.venv\Scripts\python`; macOS and
+Linux: `.venv/bin/python`):
 
 ```bash
-yt-dlp --print title --skip-download "URL"
+.venv/bin/python -m yt_dlp --print title --skip-download "URL"
 ```
 
 Then ask:
@@ -96,33 +91,31 @@ Then ask:
 > **What should we title this video?**
 > YouTube title is `<VIDEO_TITLE>`. Use that, or enter a custom name?
 
-Use their answer as the filename (append `.mp4` if they don't include it). Sanitize any characters that are problematic for filenames (slashes, colons, quotes, etc).
+Use their answer as the title. The tool adds `.mp4` and replaces characters that aren't valid
+in file names.
 
-### Step 4: Download the video
+### Step 4: Download and validate
 
 With the user's channel folder and title confirmed, run:
 
 ```bash
-mkdir -p "videos/channels/CHANNEL"
-yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/TITLE.mp4" "URL"
+python tools/cabletv.py download "URL" --channel CHANNEL --title "TITLE"
 ```
+
+This downloads, merges, validates, and prints a ready-made row for `docs/channels.md` (Step 8).
+It resumes an interrupted download when run again, and won't replace an existing file without
+`--overwrite`.
 
 Key decisions baked in:
-- **720p max**: The display is 1080x728 vertical — 720p matches the narrow dimension perfectly. Higher resolutions waste storage and download time.
-- **H.264 mp4**: The Pi Zero W has hardware H.264 decoding. Other codecs (VP9, AV1) will stutter or fail.
+- **720p max**: matches the panel's narrow dimension. Higher resolutions waste storage.
+- **H.264 only**: the Pi Zero W has hardware H.264 decoding. VP9 and AV1 stutter or fail, so the
+  tool never falls back to them.
+- **Separate video and audio streams, merged with ffmpeg**: YouTube's pre-merged files are
+  usually only 360p.
 
-If the user requests a specific resolution, respect it, but warn if it exceeds 720p that it won't look better on the display.
-
-If the download fails with a format error:
-1. Run `yt-dlp --list-formats "URL"` to see available formats
-2. Pick the best available H.264 mp4 format at or below 720p
-3. Retry with the specific format code: `yt-dlp -f FORMAT_CODE -o "videos/channels/CHANNEL/TITLE.mp4" "URL"`
-
-If the download fails with extraction or 429 errors, the user likely needs to update yt-dlp:
-```bash
-pip3 install yt-dlp --upgrade --break-system-packages
-```
-Remind them to run `hash -r` afterward if the shell can't find the command.
+If the download fails, update yt-dlp first; `doctor` prints the exact command. YouTube changes
+often and old versions stop working. If there is no H.264 version at 720p or below, tell the
+user the video isn't suitable.
 
 ### Step 5: Ask about transfer to the Pi
 
@@ -139,32 +132,18 @@ scp "videos/channels/CHANNEL/TITLE.mp4" ironhide@192.168.1.151:~/videos/channels
 
 - Hostname: `Ironhide` / User: `ironhide` / IP: `192.168.1.151`
 
-### Step 6: Validate the download
+### Step 6: Check the result
 
-After downloading (and optional transfer), validate the file is playable and at the correct resolution.
-
-**Check file size and codec/resolution:**
-
-```bash
-ls -lh "videos/channels/CHANNEL/TITLE.mp4"
-ffprobe -v error -show_entries stream=codec_name,width,height,duration -of default=noprint_wrappers=1 "videos/channels/CHANNEL/TITLE.mp4"
-```
-
-**Verify the ffprobe output meets all three criteria:**
-- `codec_name=h264` — correct codec for Pi Zero W hardware decoding
-- `height` is **720 or less** — matches the 1080x728 display
-- `duration` looks reasonable for the video length
-
-If any check fails, report the issue to the user:
-- **Wrong codec**: redownload with an explicit format code from `yt-dlp --list-formats`
-- **Height > 720**: redownload with `-f "best[height<=720]"` or a specific format code
-- **0-byte file or missing**: the download silently failed — rerun the yt-dlp command
-
-**Play the first 5 seconds to visually confirm:**
+`download` already validated the file: H.264, height 720 or less, a pixel format the Pi can
+decode, a duration matching YouTube's, and a clean decode at the start and end. To check files
+again:
 
 ```bash
-mpv --length=5 "videos/channels/CHANNEL/TITLE.mp4"
+python tools/cabletv.py validate "videos/channels/CHANNEL"
 ```
+
+- **`problem:`** lines mean the file won't work on the Pi. Download it again with `--overwrite`.
+- **`warning:`** lines (no audio, high frame rate, low resolution) are for the user to judge.
 
 **Remote validation (if transferred to Pi):**
 
@@ -197,7 +176,7 @@ where it came from. After every download (and again after a transfer), update it
   theme) and a `### N · \`NN_name\`` section under **Channel details**. Ask the user for a
   one-line theme. If the channel came from the **Ideas** table, remove it there.
 - **The video:** add a row to that channel's table: file name, source URL, duration and
-  resolution (from the `ffprobe` output in Step 6), crop offset (`—` until cropping exists),
+  resolution (the row printed in Step 4 has these filled in), crop offset (`—` until cropping exists),
   where the original is kept (`—` if none), On Pi (`yes` if Step 5 copied it, else `no`), and
   today's date. Update the channel's video count in the Lineup.
 - **Re-download of an existing file:** update its row instead of adding a new one.
@@ -211,33 +190,24 @@ available from other computers.
 For multiple URLs, ask the user for the channel folder once (all videos go in the same folder). Titles use YouTube defaults for batch to avoid prompting per-video.
 
 ```bash
-mkdir -p "videos/channels/CHANNEL"
-yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/%(title)s.mp4" "URL1" "URL2" "URL3"
+python tools/cabletv.py download "URL1" "URL2" "URL3" --channel CHANNEL
 ```
 
-If the user provides a playlist URL, ask whether they want the full playlist or specific videos. Ask for the channel folder name. For full playlists:
+Each file is validated as it finishes; record every printed row in `docs/channels.md` (Step 8).
 
-```bash
-mkdir -p "videos/channels/CHANNEL"
-yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/%(title)s.mp4" "PLAYLIST_URL"
-```
-
-After batch download, validate all files at once, then record every file in
-`docs/channels.md` (Step 8):
-
-```bash
-for f in videos/channels/CHANNEL/*.mp4; do echo "=== $f ==="; ffprobe -v error -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 "$f"; done
-```
+The tool downloads single videos only. If the user provides a playlist URL, ask whether they want
+all of it or specific videos, list its videos with
+`.venv/bin/python -m yt_dlp --flat-playlist --print url "PLAYLIST_URL"`, and pass those URLs.
 
 ## Quick reference
 
 | What | Command |
 |---|---|
-| List channels | `ls -d videos/channels/*/` |
-| Fetch video title | `yt-dlp --print title --skip-download "URL"` |
-| Download single video | `yt-dlp -f "best[height<=720]" -o "videos/channels/CHANNEL/TITLE.mp4" "URL"` |
-| List available formats | `yt-dlp --list-formats "URL"` |
-| Validate file | `ffprobe -v error -show_entries stream=codec_name,width,height,duration -of default=noprint_wrappers=1 "FILE"` |
+| Check this computer's setup | `python tools/cabletv.py doctor` |
+| Download | `python tools/cabletv.py download "URL" --channel CHANNEL --title "TITLE"` |
+| Validate a file or folder | `python tools/cabletv.py validate "PATH"` |
+| Validate every channel | `python tools/cabletv.py validate` |
+| List available formats | `.venv/bin/python -m yt_dlp --list-formats "URL"` |
 | Transfer to Pi | `scp -r "videos/channels/CHANNEL" ironhide@192.168.1.151:~/videos/channels/` |
 | Play on Pi | `mpv "$HOME/videos/channels/CHANNEL/TITLE.mp4"` |
-| Update yt-dlp | `pip3 install yt-dlp --upgrade --break-system-packages` |
+| Update yt-dlp | `.venv/bin/python -m pip install -U -r requirements.txt` |

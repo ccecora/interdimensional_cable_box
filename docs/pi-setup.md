@@ -14,7 +14,7 @@ output so the repo stops depending on memory.
 | User | `ironhide` (not the old default `pi`; SSH failed until the real username was used) |
 | IP | `192.168.1.151` on the home LAN. Not known to be a DHCP reservation; set one on the router so scripts can rely on it |
 | SSH | `ssh ironhide@192.168.1.151` (password set in Imager). `ironhide@raspberrypi.local` won't work because the hostname isn't `raspberrypi` |
-| Password reset | If locked out: reflash with Imager (fastest), or put a `userconf.txt` (`user:hashed-password`) on the boot partition |
+| Password reset | **Currently locked out.** Follow HANDOFF Blocker 1: key login, then an `init=/bin/sh` reset, and reflash only as a last resort. `userconf.txt` most likely only works on a fresh image's first boot |
 | Remote desktop | Not available. Raspberry Pi Connect needs a 64-bit OS with Wayland (Pi 4/5/400 class) |
 
 ## 2. OS image
@@ -126,7 +126,15 @@ Steps suggested, not confirmed as applied:
 Everything needed to continue is in Git except the items below.
 
 1. `git clone https://github.com/ccecora/interdimensional_cable_box.git`
-2. Tools: `brew install yt-dlp ffmpeg mpv` (macOS). Merging and cropping need ffmpeg.
+2. Tools, from the repo root:
+   - ffmpeg: `winget install --id Gyan.FFmpeg -e` (Windows), `brew install ffmpeg` (macOS) or
+     `sudo apt install ffmpeg` (Linux).
+   - A JavaScript runtime, which YouTube downloads need: Node.js 22+ or deno.
+   - yt-dlp, in a virtual environment (Python 3.10+): `python -m venv .venv`, then
+     `.venv\Scripts\python -m pip install -r requirements.txt` (Windows) or
+     `.venv/bin/python -m pip install -r requirements.txt` (macOS, Linux).
+   - Check it all with `python tools/cabletv.py doctor` (`python3` on macOS and Linux).
+   - Optional: mpv, for playing videos locally.
 3. SSH to the Pi: `ssh ironhide@192.168.1.151` with the password set in Imager. The README's
    `ssh pi` form needs a host alias in `~/.ssh/config`:
    ```
@@ -154,10 +162,20 @@ Everything needed to continue is in Git except the items below.
   `~/.ssh/config`.
 - **Windows PC** (`jazz`): another clone at
   `C:\Users\chase\projects\interdimensional_cable_box`. The skill's install commands assume
-  macOS/Linux; use WSL or `winget`/`scoop` equivalents there.
+  macOS/Linux; use WSL or `winget`/`scoop` equivalents there. Checked 2026-12-22:
+  - Windows 11, PowerShell 5.1 plus Git Bash; i7-12700K, RTX 4070, 464 GB free.
+  - Has: git 2.43, OpenSSH 9.5 (`ssh`, `scp`), Python 3.13 and 3.11, Node 22, winget, choco.
+  - Missing when checked: yt-dlp, ffmpeg/ffprobe, mpv. yt-dlp is now in the repo's `.venv`;
+    ffmpeg 9.1 is installed with winget. `doctor` reports Ready.
+  - No SSH key and no `~/.ssh/config`, so no key login to the Pi and no `pi` alias.
+  - On the same subnet as the Pi's recorded address (`192.168.1.157/24`), but
+    `192.168.1.151` did not answer ping or port 22, and `ironhide.local` did not resolve.
+    The Pi was off, off Wi-Fi, or on another address.
+  - Git checks files out with CRLF here (`core.autocrlf=true`); `.gitattributes` keeps
+    `*.sh` as LF so scripts copied to the Pi still run.
 - **yt-download skill:** installed for Claude Code at `~/.claude/skills/yt-download/` on the
   Mac and as a claude.ai skill; reference copy in `docs/skills/`. It hard-codes
-  `ironhide@192.168.1.151` and still needs the download-quality fix (HANDOFF §6 step 3).
+  `ironhide@192.168.1.151`. Downloads and validation now go through `tools/cabletv.py`.
 
 ## 9. Capture the real state of the Pi
 
@@ -186,8 +204,8 @@ ssh ironhide@192.168.1.151 '
 ## 10. Everyday commands (from the "Cyberdeck Video Commands" cheat sheet)
 
 ```bash
-# Download (current skill format; see HANDOFF §6 for the quality fix)
-yt-dlp -f "best[height<=720]" "URL" -o video.mp4
+# Download on a dev machine
+python tools/cabletv.py download "URL" --channel 01_lofi
 
 # Stream without downloading (the Zero W can't decode higher than ~480p live)
 yt-dlp -f "best[height<=480]" -o - "URL" | mpv -

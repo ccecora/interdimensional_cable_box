@@ -34,6 +34,8 @@ reviewing it.
 ## 2. Repo layout today
 
 ```
+tools/cabletv.py   Dev-machine tool: doctor, download, validate (tests: tools/test_cabletv.py)
+requirements.txt   yt-dlp, installed into .venv/ (ignored)
 bin/tv.sh          Stage 1: exec mpv --panscan=1 --video-rotate=270 --loop-playlist on one channel folder
 README.md          Project overview, control aliases, deploy (scp bin/tv.sh pi:~/bin/)
 HANDOFF.md         This file
@@ -47,7 +49,7 @@ videos/channels/   (ignored) 0_short_clips/ (3 short mp4s), 05_sets_in_japanese_
 
 **On a new computer:** follow [docs/pi-setup.md §8](docs/pi-setup.md#8-dev-machines)
 (tools, SSH, installing the skill, getting videos). Videos are not in Git. The checklist
-currently assumes macOS; making it work on any OS is Blocker 2 below. The yt-download
+covers macOS, Windows and Linux. The yt-download
 skill's reference copy is in `docs/skills/` because `.claude/` is ignored; Claude Code uses
 the installed copy at `~/.claude/skills/yt-download/` on each computer, and claude.ai has
 its own copy.
@@ -67,6 +69,11 @@ Options, least destructive first:
 1. **Check for existing key access.** If any computer already has an SSH key on the Pi,
    this succeeds without a password:
    `ssh -o PasswordAuthentication=no ironhide@192.168.1.151 true`
+   - Windows PC `jazz` (2026-12-22): no SSH key there, and the Pi was **unreachable**: no
+     answer to ping or on port 22 at `192.168.1.151` from the same subnet, and
+     `ironhide.local` didn't resolve. First check that it's powered on, and look for its
+     current address in the router's device list.
+   - Original MacBook: not tried yet.
 2. **Reset the password without reflashing** (recommended; keeps everything on the card,
    including any videos that only exist on the Pi). Needs a USB keyboard on the Pi's OTG
    port and the screen (the console may appear rotated).
@@ -119,7 +126,7 @@ is only about the computer that downloads, crops, validates and copies videos. S
 |---|---|---|---|
 | 1 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | `cat /proc/cmdline` once Pi access is back (Blocker 1); then correct the README and design doc |
 | 2 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | `cat /sys/class/drm/card*-HDMI-A-1/modes` (1024x768 is a common panel mode; "728" may be a typo) |
-| 3 | **Download quality** | Skill uses `-f "best[height<=720]"`, later found to pick YouTube's low-quality pre-muxed streams | Test the fix in [§6](#6-next-steps) and update the skill |
+| 3 | **Download quality** | **Fixed 2026-12-22** in `tools/cabletv.py`: a test video came out 1280x720 H.264, where the old setting picked 640x360 | Check smooth playback on the Pi once access is back |
 | 4 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Prefer `ironhide@192.168.1.151`, or one configurable host (part of §6 step 0b) |
 
 Resolved by the repo's design doc (no longer open): the folder is `~/videos/channels/`;
@@ -139,7 +146,7 @@ content track are collected from the other conversations; their order is a propo
 | Stage | Scope | Status |
 |---|---|---|
 | 0. Base system | Pi OS Lite, SSH, rotated display, mpv, HDMI audio | **Blocked**: Pi password unknown (Blocker 1); a reflash would mean redoing it |
-| Dev environment | Download/crop/validate tooling that runs on Mac, Windows and Linux | **Not started**; only ever run on the original MacBook (Blocker 2) |
+| Dev environment | Download/crop/validate tooling that runs on Mac, Windows and Linux | **In progress**: `doctor`, `download` and `validate` work on the Windows PC; `crop`, `push` and `log` not built; not yet run on macOS or Linux (Blocker 2) |
 | 1. Channel playlist loop | `tv.sh` plays one channel folder with `--loop-playlist` | **Done**, committed |
 | — Todo before Stage 2 | Placeholder `videos/channels/01_lofi/` etc. with `.gitkeep`; README usage for TTY1 vs SSH | **Not done** |
 | 2. Channel overlay | IPC socket + reusable overlay function; styled ASS string validated on hardware | Not started |
@@ -147,7 +154,7 @@ content track are collected from the other conversations; their order is a propo
 | 4. Auto-launch on boot | TTY1 autolaunch, SSH sessions untouched, control aliases | Not started |
 | 5. Front panel | Power switch → graceful shutdown/wake, reset, power LED, HDD LED | Wiring designed; no software; physical wiring state unknown |
 | 6. USB controller | `--input c` reader | Future (design doc) |
-| Content track | yt-download skill | Works on the original MacBook; paths fixed; **quality fix pending**; **crop-to-portrait with manual centering planned**; installed copies need syncing |
+| Content track | yt-download skill | Works on the original MacBook; paths fixed; quality fixed (playback on the Pi unchecked); **crop-to-portrait with manual centering planned**; installed copies need syncing |
 
 ## 5. What's done
 
@@ -184,7 +191,15 @@ tooling works on any computer other than the original MacBook.
 0b. **Make the dev environment work on any computer (Mac, Windows or Linux).** Added
    2026-12-22; can run in parallel with step 0. Start by checking what this computer is (OS,
    shell) and which of yt-dlp, ffmpeg/ffprobe, mpv, git and ssh/scp it has. Record it in
-   `docs/pi-setup.md` §8 under "Machines used so far".
+   `docs/pi-setup.md` §8 under "Machines used so far". **Done 2026-12-22** for the Windows
+   PC `jazz`: it lacks yt-dlp, ffmpeg/ffprobe and mpv.
+
+   **Approved and started 2026-12-22:** the Python CLI below, `tools/cabletv.py`, with yt-dlp
+   from pip in `.venv` and ffmpeg from the OS package manager (validation needs `ffprobe`, which
+   `imageio-ffmpeg` doesn't include). `doctor`, `download` and `validate` are built and tested on
+   the Windows PC. Remaining: `crop` (a local browser page for choosing the crop, so mpv isn't
+   needed; see step 4), `push` (copy to the Pi, host set in one place), `log` (write the
+   `docs/channels.md` row that `download` prints today), and a run on the MacBook.
 
    Then propose an approach to the user before building it. Options to weigh:
    - **Python tooling in the repo.** yt-dlp is itself Python, so a small Python CLI (e.g.
@@ -201,7 +216,7 @@ tooling works on any computer other than the original MacBook.
 
    Whatever is chosen:
    - Add a `.gitattributes` with `*.sh text eol=lf` so Windows checkouts don't break scripts
-     that run on the Pi.
+     that run on the Pi. **Done 2026-12-22.**
    - Don't depend on an `ssh pi` alias; use `ironhide@192.168.1.151`, or a configurable host
      in one place (settles §3 conflict 4). Windows 10+ has OpenSSH (`ssh`, `scp`) built in.
    - Update the yt-download skill (`docs/skills/` and the installed copies) and the
@@ -230,17 +245,12 @@ tooling works on any computer other than the original MacBook.
    - Claude Code on each computer: copy `docs/skills/yt-download/SKILL.md` to
      `~/.claude/skills/yt-download/SKILL.md`.
 
-   **Then fix download quality in the skill** (content track, can run in parallel).
-   Proposed format string from the video-quality chat, **untested**:
-   ```bash
-   yt-dlp -f "bestvideo[height<=720][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=720][ext=mp4]+bestaudio/best[height<=720]" \
-     --merge-output-format mp4 -o "videos/channels/CHANNEL/TITLE.mp4" "URL"
-   ```
-   `vcodec^=avc1` pins H.264, the only codec the Zero W decodes comfortably; merging needs
-   ffmpeg on the downloading machine. Done when `ffprobe` shows `h264` at height ≤720, it
-   looks better on the panel, and it plays smoothly on the Pi. Update the installed skill
-   copies and the copy in `docs/skills/`. If step 0b produces repo tooling, put the format
-   string there instead.
+   The repo copy changed again on 2026-12-22 to use `tools/cabletv.py`.
+
+   **Download quality: fixed 2026-12-22.** The format string is in `tools/cabletv.py`. It
+   accepts H.264 (`vcodec^=avc1`) only; the earlier proposal's fallbacks were dropped because
+   they could pick a codec the Zero W can't decode. Left to check: it looks better on the panel
+   and plays smoothly on the Pi.
 
 4. **Crop each video to the portrait frame, centred by hand** (content track; added
    2026-12-17, not started). Today mpv's `panscan=1` fills the portrait panel by cutting the
@@ -344,6 +354,8 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-22 | "Add cross-platform cabletv tool…" | New `tools/cabletv.py` (`doctor`, `download`, `validate`) with tests and `requirements.txt`. Fixed download quality (360p → 720p H.264 on a test video). Skill and docs now use the tool | `crop`, `push`, `log`; run it on the MacBook; playback check on the Pi; sync installed skill copies |
+| 2026-12-22 | "Add cross-platform cabletv tool…" | Recorded the Windows PC's tools in `docs/pi-setup.md` §8; added `.gitattributes` (`tv.sh` had been checked out with CRLF there, which breaks it on the Pi); tried the Pi from there: unreachable, no key; corrected the password-reset row in `docs/pi-setup.md` §1 | Find the Pi on the network; try key login from the MacBook; — |
 | 2026-12-22 | "Record Pi password blocker and cross-platform dev environment…" | Noted that the project has never run on the current dev computer; added Blocker 2, §6 step 0b (make the dev tooling cross-platform, with options to weigh) and a Dev environment roadmap row | Choose the approach for cross-platform dev tooling |
 | 2026-12-22 | "Record Pi password blocker and cross-platform dev environment…" | Recorded that the Pi's password is unknown (Blocker 1): recovery options (key check, `init=/bin/sh` password reset, reflash with public-key SSH) and a reflash checklist; §6 step 0; Base system marked blocked | Regain Pi access; decide between password reset and reflash |
 | 2026-12-17 | "Confirm channel types…" | User confirmed types: Japan sets = music, DDR = game, Star Wars = movie, Young Money = music (other suggested types stand) | No type yet for `0_short_clips` and early YouTube |

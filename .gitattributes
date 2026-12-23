@@ -1,0 +1,2 @@
+# Shell scripts run on the Pi (Linux): keep LF even in Windows checkouts, or bash can't run them.
+*.sh text eol=lf

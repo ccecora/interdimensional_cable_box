@@ -114,7 +114,7 @@ Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder name
 
 - **Everything downloaded so far is 360p.** It was fetched with the old
   `best[height<=720]` setting, which picks YouTube's low-quality streams. Re-download these
-  once the quality fix lands (HANDOFF §6 step 3); that needs their source URLs.
+  with `tools/cabletv.py download`, which fixes this; that needs their source URLs.
 - **"On Pi" is unchecked.** The Pi's `~/videos/channels/` may hold different files. Fill the
   column from the state capture in `docs/pi-setup.md` §9 (it lists the Pi's channel folders).
 - Recorded 2026-12-17 from the original MacBook's `videos/channels/` with `ffprobe`.
