@@ -26,6 +26,9 @@ output so the repo stops depending on memory.
 - Boot files live in **`/boot/firmware/`** on Trixie (not `/boot/`).
 - Display driver: KMS, `dtoverlay=vc4-kms-v3d` in `config.txt`. **Keep it**; removing it
   kills hardware video acceleration.
+- Crash recorder: `dtoverlay=ramoops,console-size=32768` in `config.txt`, added 2026-12-22 for
+  HANDOFF Blocker 3. After a watchdog reset the kernel's last messages are in
+  `/var/lib/systemd/pstore/` (root only). To undo, restore `config.txt.bak-ramoops`.
 
 ## 3. Display rotation
 

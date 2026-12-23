@@ -1,6 +1,6 @@
 # Interdimensional Cable Box — Handoff
 
-> **Last updated 2026-12-22.** First compiled from the repo plus five claude.ai
+> **Last updated 2026-12-23.** First compiled from the repo plus five claude.ai
 > conversations in the "Interdimensional Cable Box" project (initial Pi setup, power button,
 > audio output, channel-surfing design, video quality); changes since are in
 > [§9 Progress log](#9-progress-log).
@@ -97,17 +97,23 @@ is only about the computer that downloads, crops, validates and copies videos. S
 
 ### Blocker 3: the Pi restarts by itself during playback (OPEN, 2026-12-22)
 
-Three times in one evening: once between about 22:16 and 22:22, after the user had been playing test
+Four times in one night: once between about 22:16 and 22:22, after the user had been playing test
 clips in the new mode, and once at about 22:35, 8.5 minutes into a test of the new `tv.sh` on the
 converted tofu store video. The third was at about 23:24, 21 minutes into a `soak.py` run on the
-24 fps Bonsai video (started 23:02).
+24 fps Bonsai video (started 23:02). The fourth was at about 00:56 on 2026-12-23, about 83 minutes
+into a run looping only that video (started 23:33).
 
 - **Third restart, evidence:** 24 frames/s, 45.5 °C, 239 MB available and no throttling at the last
   sample (23:24:12); the new kernel started at 23:24:34. No kernel message reached the computer
   streaming `dmesg -w`. The last soak lines never reached the SD card, so it was not a clean
   reboot. `get_rsts` was `20` again. This fits a kernel lockup or panic followed by the hardware
   watchdog (about 16 s at most on this chip), but that is an inference: no error was captured.
-- **Not a video memory leak:** free CMA fell from 48 to 22 MB, then recovered to 55 MB.
+- **Fourth restart, evidence:** last sample 00:56:30, healthy (24 frames/s, 45.5 °C, 233 MB
+  available, no throttling); new kernel at 00:56:54. `get_rsts` `20`. `ramoops` was on and saved a
+  console log (`/var/lib/systemd/pstore/console-ramoops-0`, root only; copy in
+  `~/quality-test/crash-console.log`) but no panic record (`dmesg-ramoops-*`). That points to a silent lockup rather than a kernel panic.
+- **Not a video memory leak:** free CMA rises and falls (0 to 56 MB). It sat at 0–2 MB for long
+  stretches without trouble, and was 2 MB at the fourth restart.
 - **Probably not power:** after the second restart `vcgencmd get_rsts` gave `20`, which reads as a
   watchdog reset rather than a power-on (a normal reboot can look the same). No low-voltage flags;
   the adapter is rated 3 A.
@@ -117,24 +123,25 @@ converted tofu store video. The third was at about 23:24, 21 minutes into a `soa
   tested for more than a few minutes.
 
 Next:
-1. Repeat the test while streaming the kernel log to the computer (`ssh … dmesg -w > kernel.log`):
-   copy `tools/pi/soak.py` to the Pi and run `python3 soak.py FOLDER 900`. **First repeat,
-   2026-12-22 22:39–22:54: 15 minutes, no restart**, 24 frames/s throughout, no kernel errors. So
-   the fault is intermittent; run it longer (an hour or more).
-2. Run the old mode equally long. Prepared videos are already turned, so leave out
-   `--video-rotate`; expect dropped frames at 1024x768.
-3. Capture the crash itself. The third restart left no journal: `Storage=persistent` was set, but
-   the journal on the SD card only began with the boot after it. It is active now, though a hard
-   lockup may still lose the last lines. Proposed, needs the user's OK (boot config):
-   `dtoverlay=ramoops` in `config.txt`, which keeps the kernel's last messages in RAM across a
-   watchdog reset. The kernel has it built in and the overlay file is on the Pi.
+1. Run the new mode with `tools/pi/playback_logger.py` (copy it to the Pi; usage is at its top) until it
+   fails. It replaces `soak.py` for this: it logs the kernel, the graphics firmware (which decodes
+   the video) and mpv, plus a line a second with playback position, dropped frames, firmware and
+   SD card response times, interrupts, power, temperature and memory. As root it also puts a
+   heartbeat in the kernel log each second, which `ramoops` keeps through a reset. Tried for 32 s
+   in each mode without root on 2026-12-23; the heartbeat and firmware log are untested.
+2. Run the old mode equally long (`playback_logger.py … old …`). At 1024x768 it drops about 1 frame a
+   second and mpv uses about 95% CPU (new mode: 0 dropped, about 42%).
+3. The recorder's file was read on 2026-12-23: only boot messages, ending 30 s after boot, so it
+   says nothing about the freeze. See the console filter (`/proc/sys/kernel/printk`): messages
+   above its level (3 on this Pi) never reach it. `playback_logger.py` raises the level
+   while it runs. Recorder setting: `dtoverlay=ramoops,console-size=32768`, added to `config.txt` 2026-12-22 with the user's OK; backup `/boot/firmware/config.txt.bak-ramoops`.
+   The journal now survives restarts too, but ended without an error.
 4. If the new mode is the cause: try a kernel/mpv update, a smaller size, or a Pi Zero 2 W.
-
 5. Then the 24 vs 30 fps comparison the user asked for (Bonsai video only). The 30 fps copy is in
    `videos/benchmarks/30fps/` on the Windows PC, not yet on the Pi; one frame in five is a repeat.
 
-Don't start Stage 2 until playback survives at least 30 minutes. Longest runs so far: 15 minutes
-without a restart, then 21 minutes ending in one.
+Don't start Stage 2 until this is resolved: runs have lasted 8.5, 21 and 83 minutes before a
+restart, so passing 30 minutes once doesn't show it is fixed.
 
 ## 3. Open conflicts to settle with the user
 
@@ -346,6 +353,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-23 | "Add playback logger and record soak test results" | Turned on the `ramoops` crash recorder on the Pi. Fourth restart, after 83 minutes: console log saved, no panic record. 24 fps playback uses about 42% CPU | Run `tools/pi/playback_logger.py` (new: logs kernel, firmware, mpv and health) until the next failure; same test in the old mode; 24 vs 30 fps run |
 | 2026-12-22 | "List all channels in one table…" | `docs/channels.md`: merged Lineup and Ideas into one table of all 14 channels (0 and 5 were missing from the long list). Checked against `videos/` on the Windows PC and the Pi: files match. Updated the yt-download skill to suit. Added the **internet** type for channels 0 and 9, so every channel now has a type | Confirm the themes of 0 and 5 |
 | 2026-12-22 | "Record soak test results…" | Two soak tests of the new playback mode: 15 minutes clean, then a restart after 21 minutes with no error captured (Blocker 3). Made a 30 fps copy of the Bonsai video for a benchmark. Bonsai video is in its channel folder on the Pi | Crash capture with `ramoops`; same test in the old mode; 24 vs 30 fps run |
 | 2026-12-22 | "Move tests into tests/…" | Moved `tools/test_cabletv.py` to `tests/`; the test command is now `python -m unittest discover tests` | — |
