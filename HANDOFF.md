@@ -97,10 +97,17 @@ is only about the computer that downloads, crops, validates and copies videos. S
 
 ### Blocker 3: the Pi restarts by itself during playback (OPEN, 2026-12-22)
 
-Twice in one evening: once between about 22:16 and 22:22, after the user had been playing test
+Three times in one evening: once between about 22:16 and 22:22, after the user had been playing test
 clips in the new mode, and once at about 22:35, 8.5 minutes into a test of the new `tv.sh` on the
-converted tofu store video.
+converted tofu store video. The third was at about 23:24, 21 minutes into a `soak.py` run on the
+24 fps Bonsai video (started 23:02).
 
+- **Third restart, evidence:** 24 frames/s, 45.5 °C, 239 MB available and no throttling at the last
+  sample (23:24:12); the new kernel started at 23:24:34. No kernel message reached the computer
+  streaming `dmesg -w`. The last soak lines never reached the SD card, so it was not a clean
+  reboot. `get_rsts` was `20` again. This fits a kernel lockup or panic followed by the hardware
+  watchdog (about 16 s at most on this chip), but that is an inference: no error was captured.
+- **Not a video memory leak:** free CMA fell from 48 to 22 MB, then recovered to 55 MB.
 - **Probably not power:** after the second restart `vcgencmd get_rsts` gave `20`, which reads as a
   watchdog reset rather than a power-on (a normal reboot can look the same). No low-voltage flags;
   the adapter is rated 3 A.
@@ -111,15 +118,23 @@ converted tofu store video.
 
 Next:
 1. Repeat the test while streaming the kernel log to the computer (`ssh … dmesg -w > kernel.log`):
-   copy `tools/pi/soak.py` to the Pi and run `python3 soak.py FOLDER 900`. A run was in progress
-   when this was written; its result is not recorded here.
+   copy `tools/pi/soak.py` to the Pi and run `python3 soak.py FOLDER 900`. **First repeat,
+   2026-12-22 22:39–22:54: 15 minutes, no restart**, 24 frames/s throughout, no kernel errors. So
+   the fault is intermittent; run it longer (an hour or more).
 2. Run the old mode equally long. Prepared videos are already turned, so leave out
    `--video-rotate`; expect dropped frames at 1024x768.
-3. Logs are lost at restart (`Storage=volatile`). The user can make them persistent with a
-   `Storage=persistent` drop-in in `/etc/systemd/journald.conf.d/` (needs their sudo password).
+3. Capture the crash itself. The third restart left no journal: `Storage=persistent` was set, but
+   the journal on the SD card only began with the boot after it. It is active now, though a hard
+   lockup may still lose the last lines. Proposed, needs the user's OK (boot config):
+   `dtoverlay=ramoops` in `config.txt`, which keeps the kernel's last messages in RAM across a
+   watchdog reset. The kernel has it built in and the overlay file is on the Pi.
 4. If the new mode is the cause: try a kernel/mpv update, a smaller size, or a Pi Zero 2 W.
 
-Don't start Stage 2 until playback survives at least 30 minutes.
+5. Then the 24 vs 30 fps comparison the user asked for (Bonsai video only). The 30 fps copy is in
+   `videos/benchmarks/30fps/` on the Windows PC, not yet on the Pi; one frame in five is a repeat.
+
+Don't start Stage 2 until playback survives at least 30 minutes. Longest runs so far: 15 minutes
+without a restart, then 21 minutes ending in one.
 
 ## 3. Open conflicts to settle with the user
 
@@ -175,8 +190,8 @@ content track are collected from the other conversations; their order is a propo
 - **yt-download skill:** interactive download → channel folder → optional copy to Pi →
   validation. Copy at [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md).
   Uses `videos/channels/NN_name/` and rejects folder names that `tv.sh` would skip.
-- **Channel tracking:** [docs/channels.md](docs/channels.md) lists every channel, idea and
-  downloaded video with its source, since `videos/` isn't in Git. The skill updates it.
+- **Channel tracking:** [docs/channels.md](docs/channels.md) lists every channel (planned or
+  not, in one table) and downloaded video with its source, since `videos/` isn't in Git. The skill updates it.
 - **Handoff docs** committed; Pi shell corrected to bash across the design doc, README and
   docs.
 
@@ -244,7 +259,8 @@ was never created.
    - Claude Code on each computer: copy `docs/skills/yt-download/SKILL.md` to
      `~/.claude/skills/yt-download/SKILL.md`.
 
-   The repo copy changed again on 2026-12-22 to use `tools/cabletv.py`.
+   The repo copy changed again on 2026-12-22 to use `tools/cabletv.py`, and again that day for the
+   single Lineup table in `docs/channels.md`.
 
    **Download quality: fixed 2026-12-22.** The format string is in `tools/cabletv.py`. It
    accepts H.264 (`vcodec^=avc1`) only; the earlier proposal's fallbacks were dropped because
@@ -319,7 +335,7 @@ was never created.
 | [docs/pi-state.txt](docs/pi-state.txt) | What was really on the Pi on 2026-12-22 |
 | [docs/decisions-and-fixes.md](docs/decisions-and-fixes.md) | Decisions with reasons; problems hit and how they were fixed |
 | [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md) | The yt-download skill as last edited |
-| [docs/channels.md](docs/channels.md) | Channel lineup, ideas, and every downloaded video with its source URL |
+| [docs/channels.md](docs/channels.md) | Channel lineup (all 14 channels), and every downloaded video with its source URL |
 | [docs/images/](docs/images/) | Photos: Pi case GPIO labels; PC front panel connectors |
 
 ## 9. Progress log
@@ -330,6 +346,8 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-22 | "List all channels in one table…" | `docs/channels.md`: merged Lineup and Ideas into one table of all 14 channels (0 and 5 were missing from the long list). Checked against `videos/` on the Windows PC and the Pi: files match. Updated the yt-download skill to suit. Added the **internet** type for channels 0 and 9, so every channel now has a type | Confirm the themes of 0 and 5 |
+| 2026-12-22 | "Record soak test results…" | Two soak tests of the new playback mode: 15 minutes clean, then a restart after 21 minutes with no error captured (Blocker 3). Made a 30 fps copy of the Bonsai video for a benchmark. Bonsai video is in its channel folder on the Pi | Crash capture with `ramoops`; same test in the old mode; 24 vs 30 fps run |
 | 2026-12-22 | "Move tests into tests/…" | Moved `tools/test_cabletv.py` to `tests/`; the test command is now `python -m unittest discover tests` | — |
 | 2026-12-22 | "Play full-detail videos on the Pi…" | Download up to 1080p; `crop` saves 1024x768 files already turned, ≤30 fps; `tv.sh` shows them directly (45% CPU, was 88% at half the detail). Settled §3 conflict 1. Converted the tofu store video; downloaded and cropped a 1080p Bonsai workshop mix. **The Pi restarted twice: Blocker 3.** A test banner drew at 51% CPU | Replace the tofu store video with a 1080p download (needs its URL); longer playback test; mpv takes about 10 s to start, so Stage 3 should keep it running and load channels over IPC |
 | 2026-12-22 | "Add audio test action item…" | User confirmed `tv.sh` plays on the TV; the 360p source looks grainy. Added the audio test (§6 step 1b) | Get a speaker; measure the highest quality the Pi can play (768x1024 fills the panel) |

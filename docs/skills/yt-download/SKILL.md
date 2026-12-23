@@ -66,8 +66,8 @@ List any existing channel folders so the user can pick one or create a new one:
 
 Look in `videos/channels/` (it may not exist yet).
 
-Also read the **Lineup** and **Ideas** tables in `docs/channels.md`: they list planned channels
-that don't have a folder yet, and channels whose files live on another computer.
+Also read the **Lineup** table in `docs/channels.md`: it lists planned channels (status `idea`)
+that may not have a folder yet, and channels whose files live on another computer.
 
 Then ask:
 
@@ -177,9 +177,10 @@ Ask the user how it looks; Ctrl-C stops it. Expect about 10 seconds of black fir
 `videos/` is not in Git, so `docs/channels.md` is the only record of what was downloaded and
 where it came from. After every download (and again after a transfer), update it:
 
-- **New channel:** add a row to the **Lineup** table (number, folder, status `collecting`,
-  theme) and a `### N · \`NN_name\`` section under **Channel details**. Ask the user for a
-  one-line theme. If the channel came from the **Ideas** table, remove it there.
+- **First video in a channel:** if the channel is already in the **Lineup** table, change its
+  status from `idea` to `collecting`; otherwise add a row in number order (number, channel,
+  folder, status, type, specificity, videos, notes). Also add a `### N · \`NN_name\`` section under **Channel details**. For a new
+  channel, ask the user for a one-line theme and put it in Notes.
 - **The video:** add a row to that channel's table: file name, source URL, duration and
   resolution (the row printed in Step 4 has these filled in), crop position (printed by `crop`; `—` if not cropped),
   where the original is kept (`—` if none), On Pi (`yes` if Step 5 copied it, else `no`), and

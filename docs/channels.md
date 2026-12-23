@@ -12,7 +12,7 @@ cropped, copied to the Pi or removed. The yt-download skill does this as its las
 - **Folder:** `videos/channels/NN_name/` locally, `~/videos/channels/NN_name/` on the Pi.
   `NN` is the channel number (digits, gaps allowed), `name` a short label. `tv.sh` ignores
   folders that don't match `^(\d+)_(.+)$`. The OSD shows `CH <number>: <name with spaces>`.
-- **Channel status:** `idea` (no folder yet) → `collecting` (folder exists, still adding) →
+- **Channel status:** `idea` (no videos yet) → `collecting` (has videos, still adding) →
   `live` (on the Pi and playing).
 - **Video columns:**
   - **Source** — the YouTube URL, so the video can be re-downloaded.
@@ -43,6 +43,7 @@ channel, both a first pass and expected to change.
 | **place** | Slice of life or culture of a place | |
 | **tv genre** | A genre of TV | game shows |
 | **game** | A video game | DDR |
+| **internet** | Clips from an internet era or platform | early YouTube, short clips |
 
 **Specificity** — how wide the channel's net is:
 
@@ -55,45 +56,36 @@ channel, both a first pass and expected to change.
 The types stretch a little: **movie** covers a film franchise (Star Wars) and **music** covers
 an artist collective (Young Money) as well as genres.
 
-Channels with no type yet, which may call for a new type later:
-- **Early YouTube** is an internet era or platform.
-- **`0_short_clips`** is short internet clips (close to "early YouTube").
-
 ## Lineup
 
-| # | Folder | Status | Type | Specificity | Theme | Videos |
-|---|---|---|---|---|---|---|
-| 0 | `0_short_clips` | collecting | ? | broad | Short clips (theme inferred from file names; confirm) | 3 |
-| 5 | `05_sets_in_japanese_locations` | collecting | music | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 2 |
+Every channel, planned or with videos, in number order: 14 in all. Candidate videos for a
+channel go in its Notes.
+
+| # | Channel | Folder | Status | Type | Specificity | Videos | Notes |
+|---|---|---|---|---|---|---|---|
+| 0 | short clips | `0_short_clips` | collecting | internet | broad | 3 | Short internet clips (theme inferred from file names; confirm). Files are only on the original MacBook |
+| 1 | lofi | `01_lofi` | idea | music | broad | 0 | Empty placeholder folder in Git |
+| 2 | Toonami | `02_toonami` | idea | network | broad | 0 | Empty placeholder folder in Git |
+| 3 | DDR | `03_ddr` | idea | game | specific | 0 | Empty placeholder folder in Git |
+| 4 | game shows | `04_game_shows` | idea | tv genre | broad | 0 |  |
+| 5 | sets in Japanese locations | `05_sets_in_japanese_locations` | collecting | music | niche | 2 | DJ / music sets filmed at locations in Japan (theme inferred; confirm). Both videos are on the Pi |
+| 6 | 90s rock | `06_90s_rock` | idea | music | broad | 0 |  |
+| 7 | SpongeBob | `07_spongebob` | idea | show | specific | 0 |  |
+| 8 | Drake & Josh | `08_drake_and_josh` | idea | show | specific | 0 | `&` avoided in the folder name |
+| 9 | early YouTube | `09_early_youtube` | idea | internet | broad | 0 |  |
+| 10 | Star Wars | `10_star_wars` | idea | movie | specific | 0 | The film franchise |
+| 11 | Power Rangers | `11_power_rangers` | idea | show | specific | 0 |  |
+| 12 | Japanese city pop | `12_japanese_city_pop` | idea | music | specific | 0 |  |
+| 13 | Young Money | `13_young_money` | idea | music | specific | 0 | Artist collective |
+
+The user confirmed specificity for every channel on 2026-12-17, and types the same day, except
+**internet** (channels 0 and 9), added 2026-12-22.
+
+Folders for channels still at `idea` are proposed names, apart from the three placeholders.
+Names are lowercase with underscores; the OSD would show e.g. `CH 8: drake and josh`.
 
 Channel 5 was `6_sets_in_japanese_locations` until 2026-12-17; it replaced the "05 Japan"
 idea. Renamed on the Pi too on 2026-12-22.
-
-## Ideas
-
-Channels planned but without videos yet (01–03 have empty placeholder folders in Git). The row moves to the
-Lineup when the first video is downloaded. **Specificity was confirmed by the user on
-2026-12-17** for every channel, and types for every channel except the two marked `?`.
-
-The starting list (2026-12-17), "just to start":
-
-| # | Idea | Proposed folder | Type | Specificity | Notes | Candidate videos |
-|---|---|---|---|---|---|---|
-| 01 | lofi | `01_lofi` | music | broad | | |
-| 02 | Toonami | `02_toonami` | network | broad | | |
-| 03 | DDR | `03_ddr` | game | specific | | |
-| 04 | game shows | `04_game_shows` | tv genre | broad | | |
-| 06 | 90s rock | `06_90s_rock` | music | broad | | |
-| 07 | SpongeBob | `07_spongebob` | show | specific | | |
-| 08 | Drake & Josh | `08_drake_and_josh` | show | specific | `&` avoided in the folder name | |
-| 09 | early YouTube | `09_early_youtube` | ? | broad | Internet era; no type fits yet | |
-| 10 | Star Wars | `10_star_wars` | movie | specific | | |
-| 11 | Power Rangers | `11_power_rangers` | show | specific | | |
-| 12 | Japanese city pop | `12_japanese_city_pop` | music | specific | | |
-| 13 | Young Money | `13_young_money` | music | specific | | |
-
-Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder names follow
-`NN_name` (lowercase, underscores); the OSD would show them as e.g. `CH 8: drake and josh`.
 
 ## Channel details
 
@@ -110,7 +102,7 @@ Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder name
 | File | Source | Duration | Res | Crop X | Original | On Pi | Added |
 |---|---|---|---|---|---|---|---|
 | `morning mix at a Japanese tofu store.mp4` | unknown (before tracking) | 46:23 | 1024x768 (from 540x360) | 134 | `videos/originals/05_sets_in_japanese_locations/`, Windows PC | yes | 2026-05-28 |
-| `chill japanese hiphop mix at Bonsai workshop l DJ SHOTA l Login.jp l hiphop chill ambient nujabes.mp4` | https://www.youtube.com/watch?v=TqTNaPB-4ow | 37:13 | 1024x768 (from 1512x1080) | 644 | `videos/originals/05_sets_in_japanese_locations/`, Windows PC | no (copied to `~/videos/bonsai.part`; move it into the channel folder under its real name) | 2026-12-22 |
+| `chill japanese hiphop mix at Bonsai workshop l DJ SHOTA l Login.jp l hiphop chill ambient nujabes.mp4` | https://www.youtube.com/watch?v=TqTNaPB-4ow | 37:13 | 1024x768 (from 1512x1080) | 644 | `videos/originals/05_sets_in_japanese_locations/`, Windows PC | yes | 2026-12-22 |
 
 ## Notes
 
