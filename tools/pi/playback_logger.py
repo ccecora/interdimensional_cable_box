@@ -1,7 +1,7 @@
 """Runs on the Pi: plays a folder and logs what happens, to find why the Pi restarts
 (HANDOFF Blocker 3).
 
-Usage: sudo python3 playback_logger.py FOLDER SECONDS new|old LOGDIR
+Usage: sudo python3 playback_logger.py FOLDER SECONDS new|old LOGDIR [--brightness PERCENT]
   new = ~/bin/tv.sh as it is
   old = decoded frames copied through mpv (--hwdec=v4l2m2m-copy)
 
@@ -21,6 +21,7 @@ import pwd
 import re
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -42,6 +43,11 @@ FIRMWARE_REQUESTS = {
     "arm_hz": (0x30047, 3, 6),
 }
 FIRMWARE_IOCTL = 0xC0046400
+
+GPU = "/dev/dri/card0"
+SCREEN_CRTC = 95  # the display output on this Pi
+SET_GAMMA_IOCTL = 0xC02064A5
+GAMMA_STEPS = 256
 
 DROP_COUNTERS = ("frame-drop-count", "decoder-frame-drop-count", "vo-delayed-frame-count")
 MPV_PROPERTIES = ("time-pos", "avsync", "hwdec-current", *DROP_COUNTERS)
@@ -65,6 +71,18 @@ def write(path, text):
 
 def rounded(number, digits):
     return None if number is None else round(number, digits)
+
+
+def set_brightness(percent):
+    """Dim the picture in the display hardware, which leaves decoding and playback alone.
+
+    Only works while no other program controls the screen, so not while mpv is running.
+    """
+    levels = array.array("H", [int(step * 257 * percent / 100) for step in range(GAMMA_STEPS)])
+    address = levels.buffer_info()[0]
+    request = struct.pack("IIQQQ", SCREEN_CRTC, GAMMA_STEPS, address, address, address)
+    with open(GPU, "rb", buffering=0) as screen:
+        fcntl.ioctl(screen, SET_GAMMA_IOCTL, request)
 
 
 # --- Readings from /proc ---------------------------------------------------------------------
@@ -202,10 +220,11 @@ class MpvClient:
 # --- The logger ------------------------------------------------------------------------------
 
 class PlaybackLogger:
-    def __init__(self, folder, seconds, mode, logdir):
+    def __init__(self, folder, seconds, mode, logdir, brightness):
         self.folder = os.path.abspath(folder)
         self.seconds = seconds
         self.mode = mode
+        self.brightness = brightness
         self.logdir = os.path.abspath(logdir)
         self.mpv_home = self.log_path("mpv-home")
         self.socket_path = self.log_path("mpv.sock")
@@ -226,6 +245,8 @@ class PlaybackLogger:
             if self.is_root:
                 self.start_heartbeat()
                 self.follow_firmware_logs()
+            if self.brightness < 100:
+                set_brightness(self.brightness)
             self.start_player()
             self.start_probes()
             self.log_until_done()
@@ -291,7 +312,8 @@ class PlaybackLogger:
     # Logging
 
     def log_until_done(self):
-        self.write_health(f"mode {self.mode}, root {self.is_root}, player pid {self.player.pid}")
+        self.write_health(f"mode {self.mode}, root {self.is_root}, "
+                          f"brightness {self.brightness:g}%, player pid {self.player.pid}")
         end = time.monotonic() + self.seconds
         previous = self.take_counters()
         beat = 0
@@ -363,6 +385,13 @@ class PlaybackLogger:
                 process.terminate()
         if self.original_printk:
             write(PRINTK, self.original_printk)
+        if self.brightness < 100:
+            self.restore_brightness()
+
+    def restore_brightness(self):
+        if self.player:
+            self.player.wait(10)  # mpv has to let go of the screen first
+        set_brightness(100)
 
 
 def parse_arguments():
@@ -372,13 +401,14 @@ def parse_arguments():
     parser.add_argument("seconds", type=float)
     parser.add_argument("mode", choices=("new", "old"))
     parser.add_argument("logdir")
+    parser.add_argument("--brightness", type=float, default=100, metavar="PERCENT",
+                        help="dim the picture, e.g. 10 (default 100)")
     return parser.parse_args()
 
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))  # so clean_up still runs
-    arguments = parse_arguments()
-    PlaybackLogger(arguments.folder, arguments.seconds, arguments.mode, arguments.logdir).run()
+    PlaybackLogger(**vars(parse_arguments())).run()
 
 
 if __name__ == "__main__":

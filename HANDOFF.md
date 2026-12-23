@@ -129,6 +129,8 @@ Next:
    SD card response times, interrupts, power, temperature and memory. As root it also puts a
    heartbeat in the kernel log each second, which `ramoops` keeps through a reset. Tried for 32 s
    in each mode without root on 2026-12-23; the heartbeat and firmware log are untested.
+   `--brightness 10` dims the picture in the display hardware for overnight runs (tested: no
+   dropped frames; the user confirmed the picture dims).
 2. Run the old mode equally long (`playback_logger.py … old …`). At 1024x768 it drops about 1 frame a
    second and mpv uses about 95% CPU (new mode: 0 dropped, about 42%).
 3. The recorder's file was read on 2026-12-23: only boot messages, ending 30 s after boot, so it
@@ -353,6 +355,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-23 | "Add brightness option to playback logger" | `playback_logger.py --brightness PERCENT` | Overnight run in the new mode |
 | 2026-12-23 | "Add playback logger and record soak test results" | Turned on the `ramoops` crash recorder on the Pi. Fourth restart, after 83 minutes: console log saved, no panic record. 24 fps playback uses about 42% CPU | Run `tools/pi/playback_logger.py` (new: logs kernel, firmware, mpv and health) until the next failure; same test in the old mode; 24 vs 30 fps run |
 | 2026-12-22 | "List all channels in one table…" | `docs/channels.md`: merged Lineup and Ideas into one table of all 14 channels (0 and 5 were missing from the long list). Checked against `videos/` on the Windows PC and the Pi: files match. Updated the yt-download skill to suit. Added the **internet** type for channels 0 and 9, so every channel now has a type | Confirm the themes of 0 and 5 |
 | 2026-12-22 | "Record soak test results…" | Two soak tests of the new playback mode: 15 minutes clean, then a restart after 21 minutes with no error captured (Blocker 3). Made a 30 fps copy of the Bonsai video for a benchmark. Bonsai video is in its channel folder on the Pi | Crash capture with `ramoops`; same test in the old mode; 24 vs 30 fps run |
