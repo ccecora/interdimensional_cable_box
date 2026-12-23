@@ -34,8 +34,9 @@ reviewing it.
 ## 2. Repo layout today
 
 ```
-tools/cabletv.py   Dev-machine tool: doctor, download, validate, crop (tests: tools/test_cabletv.py)
+tools/cabletv.py   Dev-machine tool: doctor, download, validate, crop
 tools/crop.html    The crop picker page that `crop` opens in the browser
+tests/             Tests for the dev tools. Run: python -m unittest discover tests
 requirements.txt   yt-dlp, installed into .venv/ (ignored)
 bin/tv.sh          Stage 1: exec mpv --loop-playlist on one channel folder of prepared videos
 README.md          Project overview, control aliases, deploy (scp bin/tv.sh pi:~/bin/)
@@ -329,6 +330,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-22 | "Move tests into tests/…" | Moved `tools/test_cabletv.py` to `tests/`; the test command is now `python -m unittest discover tests` | — |
 | 2026-12-22 | "Play full-detail videos on the Pi…" | Download up to 1080p; `crop` saves 1024x768 files already turned, ≤30 fps; `tv.sh` shows them directly (45% CPU, was 88% at half the detail). Settled §3 conflict 1. Converted the tofu store video; downloaded and cropped a 1080p Bonsai workshop mix. **The Pi restarted twice: Blocker 3.** A test banner drew at 51% CPU | Replace the tofu store video with a 1080p download (needs its URL); longer playback test; mpv takes about 10 s to start, so Stage 3 should keep it running and load channels over IPC |
 | 2026-12-22 | "Add audio test action item…" | User confirmed `tv.sh` plays on the TV; the 360p source looks grainy. Added the audio test (§6 step 1b) | Get a speaker; measure the highest quality the Pi can play (768x1024 fills the panel) |
 | 2026-12-22 | "Add crop picker and channel placeholders…" | `tools/cabletv.py crop`: browser page to place the portrait crop, one position per video, originals kept in `videos/originals/`. Finished the to-do list before Stage 2: placeholder channel folders in Git, README usage for TTY1 and SSH | Crop a real video and play it on the Pi; `push`, `log` |
