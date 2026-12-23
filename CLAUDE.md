@@ -19,7 +19,7 @@ Hard constraints:
 - bash + inline python3 only on the Pi; no socat/jq.
 - Pi: `ssh ironhide@192.168.1.151` (README also uses an `ssh pi` alias). Boot files are in `/boot/firmware/`.
 - The Pi's shell is bash: use `~/.bashrc`, not `.zshrc`.
-- Dev-machine work (download, validate) goes through `tools/cabletv.py`; it must keep working on
+- Dev-machine work (download, crop, validate) goes through `tools/cabletv.py`; it must keep working on
   macOS, Windows and Linux. Tests: `python -m unittest discover tools`.
 - `.context/`, `.claude/` and `videos/` are gitignored. `docs/design/cyberdeck-tv-design.md` is the
   canonical spec; `.context/` is an old local copy.

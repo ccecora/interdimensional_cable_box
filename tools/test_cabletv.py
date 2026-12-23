@@ -1,8 +1,13 @@
 """Tests for cabletv.py. No network needed.  Run: python -m unittest discover tools"""
+import json
+import re
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -103,6 +108,101 @@ class Inspect(unittest.TestCase):
         _, problems, warnings = cabletv.inspect(path)
         self.assertEqual(problems, [])
         self.assertEqual(len(warnings), 3)
+
+
+class CropMaths(unittest.TestCase):
+    def test_box(self):
+        self.assertEqual(cabletv.crop_box(1280, 720), (540, 720, "x"))
+        self.assertEqual(cabletv.crop_box(640, 360), (270, 360, "x"))
+        self.assertEqual(cabletv.crop_box(406, 720), (406, 540, "y"))
+        self.assertEqual(cabletv.crop_box(540, 720)[:2], (540, 720))
+
+    def test_clamp(self):
+        self.assertEqual([cabletv.clamp_offset(n, 740) for n in (-5, 101, 9999)], [0, 100, 740])
+
+
+@unittest.skipUnless(cabletv.find_tool("ffmpeg"), "ffmpeg not installed")
+class Crop(unittest.TestCase):
+    make = Inspect.make
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        self.dir = root / "channels" / "01_lofi"
+        self.dir.mkdir(parents=True)
+        self.kept = root / "originals" / "01_lofi" / "a.mp4"
+        for name, value in (("ROOT", root), ("CHANNELS", root / "channels"),
+                            ("ORIGINALS", root / "originals")):
+            patcher = mock.patch.object(cabletv, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def crop(self, *args):
+        return cabletv.main(["crop", str(self.dir / "a.mp4"), *args])
+
+    def size(self, path):
+        info = cabletv.inspect(path)[0]
+        return info["width"], info["height"]
+
+    def test_crop_keeps_original_and_can_repeat(self):
+        path = self.make("a.mp4")
+        before = path.read_bytes()
+        self.assertEqual(self.crop("--offset", "0"), 0)
+        self.assertEqual(self.size(path), (540, 720))
+        self.assertEqual(self.kept.read_bytes(), before)
+        first = path.read_bytes()
+        self.assertEqual(self.crop("--offset", "740"), 0)  # again, from the original
+        self.assertEqual(self.size(path), (540, 720))
+        self.assertNotEqual(path.read_bytes(), first)
+        self.assertEqual(self.kept.read_bytes(), before)
+        self.assertEqual([p.name for p in self.dir.iterdir()], ["a.mp4"])
+
+    def test_new_download_does_not_replace_original_silently(self):
+        self.make("a.mp4")
+        self.crop("--offset", "0")
+        before = self.kept.read_bytes()
+        self.make("a.mp4", size="640x360")
+        self.assertEqual(self.crop("--offset", "0"), 1)
+        self.assertEqual(self.kept.read_bytes(), before)
+        self.assertEqual(self.crop("--offset", "0", "--replace-original"), 0)
+        self.assertEqual(self.size(self.kept), (640, 360))
+
+    def test_failures_change_nothing(self):
+        path = self.make("a.mp4")
+        before = path.read_bytes()
+        self.assertEqual(self.crop("--offset", "741"), 1)
+        with mock.patch.object(cabletv, "encode_crop", side_effect=cabletv.ToolError("no")):
+            self.assertEqual(self.crop("--offset", "0"), 1)
+        with mock.patch.object(cabletv, "pick_offset", return_value=None):
+            self.assertEqual(self.crop(), 1)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse(self.kept.exists())
+
+    def test_picker_server(self):
+        path = self.dir / "a.mp4"
+        path.write_bytes(bytes(range(200)))
+        urls, answer = [], []
+        opened = threading.Event()
+        with mock.patch.object(cabletv.webbrowser, "open", lambda u: (urls.append(u), opened.set())):
+            thread = threading.Thread(target=lambda: answer.append(
+                cabletv.pick_offset(path, 1280, 720, (540, 720, "x"), 370)), daemon=True)
+            thread.start()
+            self.assertTrue(opened.wait(5))
+
+        def get(url, **headers):
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=5) as r:
+                return r.status, r.read()
+
+        self.assertIn(b'"boxWidth": 540', get(urls[0])[1])
+        self.assertEqual(get(urls[0] + "video", Range="bytes=10-19"), (206, bytes(range(10, 20))))
+        self.assertEqual(get(urls[0] + "video", Range="bytes=-5"), (206, bytes(range(195, 200))))
+        with self.assertRaises(urllib.error.HTTPError):  # needs the secret path
+            get(re.sub(r"[^/]+/$", "", urls[0]) + "video")
+        body = json.dumps({"offset": 120}).encode()
+        urllib.request.urlopen(urls[0] + "save", data=body, timeout=5).close()
+        thread.join(5)
+        self.assertEqual(answer, [120])
 
 
 if __name__ == "__main__":

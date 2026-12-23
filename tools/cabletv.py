@@ -4,6 +4,7 @@
     python tools/cabletv.py doctor
     python tools/cabletv.py download URL --channel 01_lofi [--title "Name"]
     python tools/cabletv.py validate videos/channels/01_lofi
+    python tools/cabletv.py crop videos/channels/01_lofi/NAME.mp4
 
 Setup: see docs/pi-setup.md section 8. Nothing here runs on the Pi.
 """
@@ -13,14 +14,20 @@ import importlib.util
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHANNELS = ROOT / "videos" / "channels"
+ORIGINALS = ROOT / "videos" / "originals"
 MAX_HEIGHT = 720
+PANEL = (768, 1024)  # the screen as mounted: portrait, width x height
 CHANNEL_RE = re.compile(r"^(\d+)_(.+)$")  # same rule as tv.sh
 
 # H.264 (avc1) only: the Pi Zero W can't decode anything else. There is deliberately no
@@ -290,6 +297,204 @@ def cmd_download(args):
     return 1 if failed else 0
 
 
+# --- crop ------------------------------------------------------------------------------
+
+
+def crop_box(width, height, panel=PANEL):
+    """Largest panel-shaped box inside the frame: (box width, box height, axis it slides on)."""
+    if width * panel[1] >= height * panel[0]:
+        box = (round(height * panel[0] / panel[1]), height, "x")
+    else:
+        box = (width, round(width * panel[1] / panel[0]), "y")
+    return box[0] // 2 * 2, box[1] // 2 * 2, box[2]  # H.264 needs even sizes
+
+
+def clamp_offset(offset, room):
+    return max(0, min(int(offset), room)) // 2 * 2
+
+
+def crop_handler(source, page, token, result, done):
+    """Serves the picker page and the video to this computer only, behind a random path."""
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *args):
+            pass
+
+        def reply(self, status, body=b"", kind="text/plain; charset=utf-8"):
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == f"/{token}/":
+                self.reply(200, page, "text/html; charset=utf-8")
+            elif self.path == f"/{token}/video":
+                self.send_video()
+            else:
+                self.reply(404)
+
+        def send_video(self):
+            size = source.stat().st_size
+            start, end = 0, size - 1
+            asked = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range", ""))
+            if asked and (asked[1] or asked[2]):  # browsers need ranges to seek
+                if asked[1]:
+                    start = int(asked[1])
+                    end = min(int(asked[2] or end), end)
+                else:
+                    start = max(0, size - int(asked[2]))
+                if start > end:
+                    return self.reply(416)
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            else:
+                self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.end_headers()
+            left = end - start + 1
+            try:
+                with source.open("rb") as file:
+                    file.seek(start)
+                    while left and (chunk := file.read(min(left, 256 * 1024))):
+                        self.wfile.write(chunk)
+                        left -= len(chunk)
+            except ConnectionError:  # the browser drops requests while seeking
+                self.close_connection = True
+
+        def do_POST(self):
+            body = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1000))
+            if self.path == f"/{token}/save":
+                try:
+                    result["offset"] = int(json.loads(body)["offset"])
+                except (ValueError, KeyError, TypeError):
+                    return self.reply(400)
+            elif self.path != f"/{token}/cancel":
+                return self.reply(404)
+            self.reply(200, b"ok")
+            done.set()
+
+    return Handler
+
+
+def pick_offset(source, width, height, box, start, open_browser=True):
+    """Let the user place the crop in the browser. Returns the offset, or None if cancelled."""
+    settings = {"name": source.name, "width": width, "height": height,
+                "boxWidth": box[0], "boxHeight": box[1], "axis": box[2], "offset": start}
+    page = (Path(__file__).parent / "crop.html").read_text(encoding="utf-8")
+    data = json.dumps(settings).replace("<", "\\u003c")
+    page = page.replace("/*SETTINGS*/null", data).encode()
+    token, result, done = secrets.token_urlsafe(16), {}, threading.Event()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), crop_handler(source, page, token, result, done))
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/{token}/"
+    print(f"Choose the crop in your browser: {url}\nCtrl-C here cancels.", flush=True)
+    try:
+        if open_browser:
+            webbrowser.open(url)
+        while not done.wait(0.5):  # short waits keep Ctrl-C working on Windows
+            pass
+    except KeyboardInterrupt:
+        return None
+    finally:
+        server.shutdown()
+        server.server_close()
+    return result.get("offset")
+
+
+def encode_crop(source, target, box, offset):
+    x, y = (offset, 0) if box[2] == "x" else (0, offset)
+    result = run([
+        need_tool("ffmpeg"), "-v", "error", "-stats", "-y", "-i", str(source),
+        "-map", "0:v:0", "-map", "0:a:0?", "-vf", f"crop={box[0]}:{box[1]}:{x}:{y},setsar=1",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "4M", "-bufsize", "8M",
+        "-profile:v", "high", "-level:v", "4.0", "-pix_fmt", "yuv420p",
+        "-c:a", "copy", "-movflags", "+faststart", str(target),
+    ], stdin=subprocess.DEVNULL)
+    if result.returncode:
+        raise ToolError("ffmpeg couldn't crop the video.")
+
+
+def cmd_crop(args):
+    path = args.path.resolve()
+    if not path.is_file():
+        raise ToolError(f"No such file: {args.path}")
+    if path.parent.parent != CHANNELS.resolve():
+        raise ToolError("Crop a video inside a channel folder, e.g. videos/channels/01_lofi/NAME.mp4")
+    original = ORIGINALS / path.parent.name / path.name
+
+    def size_of(file):
+        info, problems, _ = inspect(file)
+        if problems:
+            raise ToolError(f"{file.name} has problems: {'; '.join(problems)}")
+        return info["width"], info["height"], info["duration"]
+
+    source = path
+    width, height, duration = size_of(path)
+    box = crop_box(width, height, args.panel)
+    already_cropped = (width - box[0]) + (height - box[1]) <= 4
+    if original.exists():
+        if not already_cropped and not args.replace_original:
+            raise ToolError(
+                f"{path.name} isn't cropped, but an original is already kept at {original}.\n"
+                "If this file is a newer download, use --replace-original to keep it instead."
+            )
+        if already_cropped:  # crop again, from the full picture
+            source = original
+            width, height, duration = size_of(original)
+            box = crop_box(width, height, args.panel)
+    elif already_cropped:
+        print(f"{path.name} already has the screen's shape ({width}x{height}). Nothing to do.")
+        return 0
+
+    room = width - box[0] if box[2] == "x" else height - box[1]
+    if args.offset is not None:
+        if not 0 <= args.offset <= room:
+            raise ToolError(f"--offset must be between 0 and {room} for this video.")
+        offset = args.offset
+    else:
+        offset = pick_offset(source, width, height, box, clamp_offset(room / 2, room),
+                             not args.no_browser)
+        if offset is None:
+            print("Cancelled. Nothing was changed.")
+            return 1
+    offset = clamp_offset(offset, room)
+
+    print(f"Cropping to {box[0]}x{box[1]} at {box[2]}={offset}", flush=True)
+    working = path.with_name(path.stem + ".cropping.mp4")
+    try:
+        encode_crop(source, working, box, offset)
+        problems = inspect(working, duration)[1]
+        if problems:
+            raise ToolError(f"The cropped file failed its checks: {'; '.join(problems)}")
+        if source == path:  # keep the uncropped file before the cropped one takes its name
+            original.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(path, original)
+        os.replace(working, path)
+    finally:
+        working.unlink(missing_ok=True)
+
+    report(path)
+    where = original.relative_to(ROOT).as_posix()
+    print(f"\nFor docs/channels.md: Res {box[0]}x{box[1]}, Crop {box[2].upper()} {offset}, "
+          f"Original `{where}` on this computer")
+    return 0
+
+
+def panel_size(text):
+    match = re.match(r"^(\d+)x(\d+)$", text)
+    if not match or not int(match[1]) or not int(match[2]):
+        raise argparse.ArgumentTypeError("use WIDTHxHEIGHT, e.g. 768x1024")
+    return int(match[1]), int(match[2])
+
+
 # --- doctor ----------------------------------------------------------------------------
 
 
@@ -352,6 +557,16 @@ def main(argv=None):
     validate = commands.add_parser("validate", help="check that videos will play on the Pi")
     validate.add_argument("paths", nargs="*", type=Path, help="files or folders (default: all channels)")
     validate.set_defaults(func=cmd_validate)
+
+    crop = commands.add_parser("crop", help="crop a video to the screen's shape, placed by hand")
+    crop.add_argument("path", type=Path, help="a video in a channel folder")
+    crop.add_argument("--offset", type=int, help="skip the picker and use this position in pixels")
+    crop.add_argument("--panel", type=panel_size, default=PANEL,
+                      help=f"screen size as mounted (default {PANEL[0]}x{PANEL[1]})")
+    crop.add_argument("--no-browser", action="store_true", help="print the address, don't open it")
+    crop.add_argument("--replace-original", action="store_true",
+                      help="replace the kept original with this newer uncropped file")
+    crop.set_defaults(func=cmd_crop)
 
     args = parser.parse_args(argv)
     try:

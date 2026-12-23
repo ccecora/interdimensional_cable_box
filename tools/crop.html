@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Choose the crop</title>
+<style>
+  :root { color-scheme: dark; --line: #00ff44; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: #141614; color: #e8ebe8; font: 15px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 18px; overflow-wrap: anywhere; }
+  p { margin: 0 0 16px; color: #a9b0a9; }
+  main { display: flex; gap: 20px; align-items: flex-start; }
+  #left { flex: 1 1 auto; min-width: 0; }
+  #stage { position: relative; margin: 0 auto; overflow: hidden; background: #000; touch-action: none; user-select: none; }
+  video { display: block; width: 100%; height: 100%; }
+  #frame { position: absolute; cursor: grab; outline: 2px solid var(--line); box-shadow: 0 0 0 9999px rgb(0 0 0 / .62); }
+  #frame:active { cursor: grabbing; }
+  #frame:focus-visible { outline-width: 4px; }
+  #side { flex: 0 0 210px; }
+  #side h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  canvas { display: block; width: 100%; background: #000; border-radius: 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  #seek { flex: 1 1 200px; accent-color: var(--line); }
+  output { font-variant-numeric: tabular-nums; color: #a9b0a9; }
+  button { padding: 9px 16px; border: 1px solid #4a514a; border-radius: 6px; background: #232723; color: inherit; font: inherit; cursor: pointer; }
+  button:hover { background: #2e342e; }
+  button.main { border-color: var(--line); background: var(--line); color: #06210d; font-weight: 600; }
+  button:focus-visible, #seek:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: default; }
+  #message { margin-top: 14px; font-weight: 600; }
+  @media (max-width: 700px) { main { flex-direction: column; } #side { flex-basis: auto; width: 160px; } }
+</style>
+</head>
+<body>
+<h1 id="name"></h1>
+<p>Drag the green frame over the part of the picture to keep. Skip through the video to check it works all the way.</p>
+<main>
+  <div id="left">
+    <div id="stage">
+      <video id="video" src="video" muted playsinline preload="auto"></video>
+      <div id="frame" tabindex="0" role="slider" aria-label="Crop position" aria-valuemin="0"></div>
+    </div>
+    <div class="row">
+      <button id="play">Play</button>
+      <input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Position in the video">
+      <output id="time">0:00</output>
+      <button id="sound">Sound on</button>
+    </div>
+    <div class="row">
+      <button id="save" class="main">Save crop</button>
+      <button id="centre">Centre</button>
+      <button id="cancel">Cancel</button>
+      <output id="where"></output>
+    </div>
+    <div id="message" role="status"></div>
+  </div>
+  <div id="side">
+    <h2>On the TV</h2>
+    <canvas id="preview"></canvas>
+  </div>
+</main>
+<script>
+const s = /*SETTINGS*/null;
+const $ = id => document.getElementById(id);
+const video = $("video"), stage = $("stage"), frame = $("frame"), canvas = $("preview");
+const sideways = s.axis === "x";
+const room = sideways ? s.width - s.boxWidth : s.height - s.boxHeight;
+let offset = s.offset, finished = false;
+
+$("name").textContent = s.name;
+canvas.width = s.boxWidth;
+canvas.height = s.boxHeight;
+frame.setAttribute("aria-valuemax", room);
+
+const scale = () => stage.clientWidth / s.width;
+function layout() {
+  const tallest = Math.max(200, innerHeight - 250);
+  stage.style.width = Math.min($("left").clientWidth, tallest * s.width / s.height) + "px";
+  stage.style.aspectRatio = `${s.width} / ${s.height}`;
+  const k = scale();
+  frame.style.width = s.boxWidth * k + "px";
+  frame.style.height = s.boxHeight * k + "px";
+  frame.style.left = (sideways ? offset * k : 0) + "px";
+  frame.style.top = (sideways ? 0 : offset * k) + "px";
+  frame.setAttribute("aria-valuenow", offset);
+  $("where").textContent = `${s.boxWidth}x${s.boxHeight}, position ${offset} of ${room}`;
+}
+function move(to) {
+  if (finished) return;
+  offset = Math.floor(Math.max(0, Math.min(room, to)) / 2) * 2;
+  layout();
+}
+function draw() {
+  if (video.readyState >= 2) {
+    canvas.getContext("2d").drawImage(video, sideways ? offset : 0, sideways ? 0 : offset,
+      s.boxWidth, s.boxHeight, 0, 0, s.boxWidth, s.boxHeight);
+  }
+  requestAnimationFrame(draw);
+}
+
+let grab = null;
+frame.addEventListener("pointerdown", e => {
+  grab = { at: sideways ? e.clientX : e.clientY, from: offset };
+  frame.setPointerCapture(e.pointerId);
+});
+frame.addEventListener("pointermove", e => {
+  if (grab) move(grab.from + ((sideways ? e.clientX : e.clientY) - grab.at) / scale());
+});
+for (const end of ["pointerup", "pointercancel"]) frame.addEventListener(end, () => grab = null);
+frame.addEventListener("keydown", e => {
+  const step = (e.shiftKey ? 20 : 2) * ({ ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key] || 0);
+  if (step) { e.preventDefault(); move(offset + step); }
+});
+
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const showTime = () => {
+  $("time").textContent = `${clock(video.currentTime)} / ${clock(video.duration || 0)}`;
+  if (document.activeElement !== $("seek") || !video.paused) $("seek").value = video.currentTime;
+};
+video.addEventListener("loadedmetadata", () => { $("seek").max = video.duration; showTime(); });
+video.addEventListener("timeupdate", showTime);
+video.addEventListener("play", () => $("play").textContent = "Pause");
+video.addEventListener("pause", () => $("play").textContent = "Play");
+video.addEventListener("error", () => $("message").textContent = "This browser can't play the video. Open this address in Chrome, Edge or Safari.");
+$("seek").addEventListener("input", () => video.currentTime = $("seek").value);
+$("play").onclick = () => video.paused ? video.play() : video.pause();
+$("sound").onclick = () => { video.muted = !video.muted; $("sound").textContent = video.muted ? "Sound on" : "Sound off"; };
+$("centre").onclick = () => move(room / 2);
+
+async function finish(action, text) {
+  finished = true;
+  video.pause();
+  for (const b of document.querySelectorAll("button")) b.disabled = true;
+  try {
+    const reply = await fetch(action, { method: "POST", body: JSON.stringify({ offset }) });
+    if (!reply.ok) throw new Error();
+    $("message").textContent = text;
+  } catch {
+    finished = false;
+    for (const b of document.querySelectorAll("button")) b.disabled = false;
+    $("message").textContent = "The crop tool isn't running any more. Start it again from the terminal.";
+  }
+}
+$("save").onclick = () => finish("save", "Saved. The video is being cropped now; you can close this tab.");
+$("cancel").onclick = () => finish("cancel", "Cancelled. Nothing was changed. You can close this tab.");
+
+addEventListener("resize", layout);
+layout();
+draw();
+</script>
+</body>
+</html>

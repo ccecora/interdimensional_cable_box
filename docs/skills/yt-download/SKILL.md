@@ -1,7 +1,7 @@
 ---
 name: yt-download
 description: >
-  Download YouTube videos as mp4 files optimized for a vertical 1080x728 display (cyberdeck).
+  Download YouTube videos as mp4 files optimized for a vertical 768x1024 display (cyberdeck).
   Use this skill whenever the user wants to download a YouTube video, save a YouTube video,
   grab a video for offline playback, download a video to the Pi, or transfer a video to the
   cyberdeck. Also trigger when the user pastes a YouTube URL and asks to do something with it,
@@ -12,7 +12,7 @@ description: >
 
 # yt-download
 
-Download YouTube videos as H.264 mp4 files, optimized for a vertical 1080x728 cyberdeck display running on a Raspberry Pi Zero W.
+Download YouTube videos as H.264 mp4 files, optimized for a vertical 768x1024 cyberdeck display running on a Raspberry Pi Zero W.
 
 ## Prerequisites
 
@@ -117,9 +117,24 @@ If the download fails, update yt-dlp first; `doctor` prints the exact command. Y
 often and old versions stop working. If there is no H.264 version at 720p or below, tell the
 user the video isn't suitable.
 
-### Step 5: Ask about transfer to the Pi
+### Step 5: Crop, then ask about transfer to the Pi
 
-After download completes, ask:
+Crop on this computer before anything goes to the Pi:
+
+```bash
+python tools/cabletv.py crop "videos/channels/CHANNEL/TITLE.mp4"
+```
+
+This opens a page in the user's browser and waits. Run it in the background and tell the user to
+drag the green frame to the part they want, skip through the video to check it, and press **Save
+crop**. The user chooses the position; never pick it for them. The cropped video then takes the
+file's place in the channel, and the uncropped one moves to `videos/originals/CHANNEL/`. Running
+it again crops afresh from that original.
+
+If the user re-downloads a video that was already cropped, `crop` stops and asks for
+`--replace-original`; check with the user first, because it deletes the older original.
+
+Then ask:
 
 > **Transfer this to the Pi?** (y/n)
 
@@ -176,7 +191,7 @@ where it came from. After every download (and again after a transfer), update it
   theme) and a `### N · \`NN_name\`` section under **Channel details**. Ask the user for a
   one-line theme. If the channel came from the **Ideas** table, remove it there.
 - **The video:** add a row to that channel's table: file name, source URL, duration and
-  resolution (the row printed in Step 4 has these filled in), crop offset (`—` until cropping exists),
+  resolution (the row printed in Step 4 has these filled in), crop position (printed by `crop`; `—` if not cropped),
   where the original is kept (`—` if none), On Pi (`yes` if Step 5 copied it, else `no`), and
   today's date. Update the channel's video count in the Lineup.
 - **Re-download of an existing file:** update its row instead of adding a new one.
@@ -206,6 +221,7 @@ all of it or specific videos, list its videos with
 | Check this computer's setup | `python tools/cabletv.py doctor` |
 | Download | `python tools/cabletv.py download "URL" --channel CHANNEL --title "TITLE"` |
 | Validate a file or folder | `python tools/cabletv.py validate "PATH"` |
+| Crop to the screen's shape | `python tools/cabletv.py crop "videos/channels/CHANNEL/TITLE.mp4"` |
 | Validate every channel | `python tools/cabletv.py validate` |
 | List available formats | `.venv/bin/python -m yt_dlp --list-formats "URL"` |
 | Transfer to Pi | `scp -r "videos/channels/CHANNEL" ironhide@192.168.1.151:~/videos/channels/` |

@@ -7,9 +7,10 @@
 | **Raspberry Pi OS Lite (32-bit, Trixie)** | Lightest current OS for a 512 MB single-core board; no desktop to compete for RAM | **LibreELEC/Kodi** was the first pick, but its last Pi Zero build is 9.2 (2020, Kodi 18); 10.0+ has no Zero/Pi 1 images |
 | **mpv for playback** | Lightweight, hardware-accelerated, plays nearly every format, JSON IPC socket for scripting | Browser playback: the Zero W can't handle HTML5 video |
 | **yt-dlp for YouTube**, download first rather than stream | Local files can use higher quality (up to 720p here); streaming must stay ≤480p | Kodi YouTube add-on (went with LibreELEC) |
-| **720p cap** | Matches the panel's short edge (~720–728 px); bigger files gain nothing | 1080p |
+| **720p cap** | Matches the panel's short edge (768 px); bigger files gain nothing | 1080p |
 | **H.264 only** | The Zero W's hardware decoder handles H.264; VP9/AV1 stutter or fail | |
 | **`panscan=1` (crop to fill)** | User explicitly wanted no black bars, accepting cropped sides | Letterboxing; rotating the video to fill |
+| **Hardware decoding, `--profile=fast --hwdec=v4l2m2m-copy`** in `tv.sh` | Software decoding drops frames and loses sync even at 360p (figures in `docs/pi-setup.md` §4) | `v4l2m2m` without `-copy`: half the CPU, but can't rotate the video |
 | **Keep the KMS driver** | Needed for hardware-accelerated video | Legacy driver (would make `display_rotate` work but loses acceleration; deprecated) |
 | **Subfolders = channels**, under `~/videos/channels/` | User's choice; simplest mental model | Flat folder, playlist files |
 | **Channel folders `NN_name`** (e.g. `01_lofi`, `0_short_clips`), parsed `^(\d+)_(.+)$`, sorted by number, non-matching folders skipped with a warning | User-defined channel number + label, unrelated to the YouTube uploader; numeric sort avoids `10_` sorting before `2_`; gaps in numbering are fine | Using the YouTube channel name (built first, then explicitly rejected); plain names |
@@ -28,9 +29,9 @@
 | **OSD via `osd-overlay` + ASS `\frz90`** | Only mpv path that renders rotated text (see problem log) | `show-text`, `--osd-msg1` |
 | **OSD look: simple `CH 2: nature`, Terminus font, lime green `#00FF44`, 3 px black border, top-right** | User wanted a blocky retro-TV feel and minimal text | Richer "TV guide" text |
 | **Boot via `~/.bashrc` on tty1** (the Pi's shell is bash); SSH sessions never auto-launch | User asked for a shell-rc launch; the design originally said `.zshrc` | systemd unit (still viable) |
-| **Crop videos to the panel's portrait shape before they reach the Pi, with the user choosing where the crop sits** (planned) | `panscan=1` always crops around the centre, which can cut off the subject | Centre crop at playback time (today) |
+| **Crop videos to the panel's portrait shape before they reach the Pi, with the user choosing where the crop sits** (`tools/cabletv.py crop`): one position per video | `panscan=1` always crops around the centre, which can cut off the subject | Centre crop at playback time (today) |
 | **Do all cropping on the computer, never on the Pi** | Re-encoding on a Zero W would take far too long | Cropping on the Pi |
-| **Keep the uncropped original** of every video | Allows re-cropping later | Keeping only the cropped file |
+| **Keep the uncropped original** of every video, in `videos/originals/NN_name/` | Allows re-cropping later | Keeping only the cropped file |
 | **Dev tooling is one Python script, `tools/cabletv.py`**, standard library only, with yt-dlp in `.venv` | Same commands on macOS, Windows and Linux | Per-OS shell scripts; WSL; Docker (the crop preview needs a local window) |
 | **Power button: any press = graceful shutdown** | Simplicity; avoids SD corruption from pulled plugs | Long press = forced off |
 | **Power SW on GPIO3** | Only pin that also wakes a halted Pi | |

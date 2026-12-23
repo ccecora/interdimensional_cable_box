@@ -34,9 +34,10 @@ reviewing it.
 ## 2. Repo layout today
 
 ```
-tools/cabletv.py   Dev-machine tool: doctor, download, validate (tests: tools/test_cabletv.py)
+tools/cabletv.py   Dev-machine tool: doctor, download, validate, crop (tests: tools/test_cabletv.py)
+tools/crop.html    The crop picker page that `crop` opens in the browser
 requirements.txt   yt-dlp, installed into .venv/ (ignored)
-bin/tv.sh          Stage 1: exec mpv --panscan=1 --video-rotate=270 --loop-playlist on one channel folder
+bin/tv.sh          Stage 1: exec mpv --profile=fast --hwdec=v4l2m2m-copy --panscan=1 --video-rotate=270 --loop-playlist on one channel folder
 README.md          Project overview, control aliases, deploy (scp bin/tv.sh pi:~/bin/)
 HANDOFF.md         This file
 CLAUDE.md          Pointer and rules for Claude Code
@@ -44,7 +45,8 @@ docs/              Spec, hardware, Pi setup, decisions, photos, skill copy (see 
 .gitignore         Python template + .context/, .claude/, videos/
 .context/          (ignored, original Mac only) old copy of the design doc
 .claude/           (ignored) local Claude Code settings
-videos/channels/   (ignored) 0_short_clips/ (3 short mp4s), 05_sets_in_japanese_locations/ (1 mix)
+videos/channels/   Channel folders. Only .gitkeep placeholders are in Git (01_lofi, 02_toonami, 03_ddr)
+videos/originals/  (ignored) uncropped originals, on the computer that cropped them
 ```
 
 **On a new computer:** follow [docs/pi-setup.md §8](docs/pi-setup.md#8-dev-machines)
@@ -97,9 +99,9 @@ is only about the computer that downloads, crops, validates and copies videos. S
 
 | # | Conflict | Evidence | How to settle |
 |---|---|---|---|
-| 1 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | **Checked 2026-12-22:** `video=` is only in `config.txt` and is absent from `/proc/cmdline`, so it is probably doing nothing. mpv's `--video-rotate=270` turns only the video, not the OSD, which would explain the sideways OSD without any KMS rotation. Confirm on the screen, then correct the README and design doc with the user |
-| 2 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | **Checked 2026-12-22:** the first mode listed is **1024x768** and no mode has 728 or 1080. Confirm with the user, then correct the README and design doc |
-| 3 | **Download quality** | **Fixed 2026-12-22** in `tools/cabletv.py`: a test video came out 1280x720 H.264, where the old setting picked 640x360 | Check smooth playback on the Pi |
+| 1 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | **Checked 2026-12-22:** `video=` is only in `config.txt` and is absent from `/proc/cmdline`, so it is probably doing nothing. mpv's `--video-rotate=270` turns only the video, not the OSD, which would explain the sideways OSD without any KMS rotation. mpv also reports a plain 1024x768 screen with no rotation applied by the system. Confirm on the screen, then correct the README and design doc with the user |
+| 2 | **Display resolution** | Older notes said 1024x728 or 1080x728 | **Settled 2026-12-22:** 1024x768. The user identified the panel (VSDISPLAY 15" G150XGE-1000; see `docs/hardware.md`), and the Pi drives it in that mode. README, design doc and skill corrected |
+| 3 | **Download quality** | **Fixed 2026-12-22** in `tools/cabletv.py`: a test video came out 1280x720 H.264, where the old setting picked 640x360 | A 540x720, 30 fps test clip plays on the Pi with no dropped frames; judge a real video by eye |
 | 4 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Prefer `ironhide@192.168.1.151`, or one configurable host (part of §6 step 0b) |
 
 Resolved by the repo's design doc (no longer open): the folder is `~/videos/channels/`;
@@ -118,22 +120,22 @@ content track are collected from the other conversations; their order is a propo
 
 | Stage | Scope | Status |
 |---|---|---|
-| 0. Base system | Pi OS Lite, SSH, rotated display, mpv, HDMI audio | Access restored 2026-12-22 (SSH key and `sudo`). `mpv.conf` and `asound.conf` don't exist on the Pi; HDMI audio device is present but untested |
-| Dev environment | Download/crop/validate tooling that runs on Mac, Windows and Linux | **In progress**: `doctor`, `download` and `validate` work on the Windows PC; `crop`, `push` and `log` not built; not yet run on macOS or Linux (Blocker 2) |
-| 1. Channel playlist loop | `tv.sh` plays one channel folder with `--loop-playlist` | **Done**, committed |
-| — Todo before Stage 2 | Placeholder `videos/channels/01_lofi/` etc. with `.gitkeep`; README usage for TTY1 vs SSH | **Not done** |
+| 0. Base system | Pi OS Lite, SSH, rotated display, mpv, HDMI audio | Access restored 2026-12-22 (SSH key and `sudo`). `mpv.conf` and `asound.conf` don't exist on the Pi; mpv opens the HDMI audio device, but nobody has confirmed hearing it |
+| Dev environment | Download/crop/validate tooling that runs on Mac, Windows and Linux | **In progress**: `doctor`, `download`, `validate` and `crop` work on the Windows PC; `push` and `log` not built; not yet run on macOS or Linux (Blocker 2) |
+| 1. Channel playlist loop | `tv.sh` plays one channel folder with `--loop-playlist` | **Done**; deployed to the Pi and hardware decoding added 2026-12-22. Picture and sound still to be confirmed by eye |
+| — Todo before Stage 2 | Placeholder `videos/channels/01_lofi/` etc. with `.gitkeep`; README usage for TTY1 vs SSH | **Done** 2026-12-22 |
 | 2. Channel overlay | IPC socket + reusable overlay function; styled ASS string validated on hardware | Not started |
 | 3. Switching with resume | Control FIFO, `tv-remote.sh`, local keyboard reader (`--input k`, evdev), state file, pause | Not started |
 | 4. Auto-launch on boot | TTY1 autolaunch, SSH sessions untouched, control aliases | Not started |
 | 5. Front panel | Power switch → graceful shutdown/wake, reset, power LED, HDD LED | Wiring designed; no software; physical wiring state unknown |
 | 6. USB controller | `--input c` reader | Future (design doc) |
-| Content track | yt-download skill | Works on the original MacBook; paths fixed; quality fixed (playback on the Pi unchecked); **crop-to-portrait with manual centering planned**; installed copies need syncing |
+| Content track | yt-download skill | Works on the original MacBook; paths fixed; quality fixed (playback on the Pi unchecked); crop-to-portrait with manual centering built, not yet tried on a real video or the TV; installed copies need syncing |
 
 ## 5. What's done
 
 - **Pi:** Raspberry Pi OS Lite 32-bit, Debian 13 Trixie, headless, SSH as
   `ironhide@192.168.1.151` (hostname `Ironhide`). Details: [docs/pi-setup.md](docs/pi-setup.md).
-  SSH key login works from the MacBook, and `sudo` works with a new password (2026-12-22).
+  SSH key login works from the MacBook and the Windows PC, and `sudo` works with a new password (2026-12-22).
 - **Pi state captured** 2026-12-22: [docs/pi-state.txt](docs/pi-state.txt).
 - **Playback:** mpv with `panscan=1` and `video-rotate=270` in `tv.sh`.
   `~/.config/mpv/mpv.conf` does not exist on the Pi, and the KMS rotation is probably not
@@ -155,8 +157,8 @@ content track are collected from the other conversations; their order is a propo
 
 Not done or unconfirmed: Stages 2–6, power-button software, LED control, console autologin,
 whether the front panel is physically wired, and whether the dev
-tooling works on any computer other than the original MacBook. Known not done: `tv.sh` is not
-on the Pi (there is no `~/bin`), and `/etc/asound.conf` was never created.
+tooling works on any computer other than the original MacBook. Known not done: `/etc/asound.conf`
+was never created.
 
 ## 6. Next steps
 
@@ -171,8 +173,7 @@ on the Pi (there is no `~/bin`), and `/etc/asound.conf` was never created.
    **Approved and started 2026-12-22:** the Python CLI below, `tools/cabletv.py`, with yt-dlp
    from pip in `.venv` and ffmpeg from the OS package manager (validation needs `ffprobe`, which
    `imageio-ffmpeg` doesn't include). `doctor`, `download` and `validate` are built and tested on
-   the Windows PC. Remaining: `crop` (a local browser page for choosing the crop, so mpv isn't
-   needed; see step 4), `push` (copy to the Pi, host set in one place), `log` (write the
+   the Windows PC, and so is `crop` (step 4). Remaining: `push` (copy to the Pi, host set in one place), `log` (write the
    `docs/channels.md` row that `download` prints today), and a run on the MacBook.
 
    Then propose an approach to the user before building it. Options to weigh:
@@ -202,16 +203,10 @@ on the Pi (there is no `~/bin`), and `/etc/asound.conf` was never created.
    [docs/pi-setup.md §9](docs/pi-setup.md#9-capture-the-real-state-of-the-pi). **Captured
    2026-12-22** in `docs/pi-state.txt`. Left: settle conflicts 1, 2 and 4 in §3 with the user.
 
-2. **Finish "Todo before Stage 2".** For the placeholder folders: `.gitignore` has
-   `videos/`, and Git can't re-include files inside an ignored directory. Change it to
-   something like:
-   ```gitignore
-   videos/**
-   !videos/channels/
-   !videos/channels/*/
-   !videos/channels/*/.gitkeep
-   ```
-   and check with `git status --ignored`.
+2. **Finish "Todo before Stage 2".** **Done 2026-12-22.** The placeholders are `01_lofi`,
+   `02_toonami` and `03_ddr`, following `docs/channels.md`; the design doc's original
+   `02_nature` and `03_synthwave` clashed with that lineup. Stage 3's channel scan should skip
+   folders without videos.
 
 3. **Sync the installed skill copies** (pending since 2026-12-17). The repo copy has the
    `videos/channels/` paths and the Step 8 `docs/channels.md` update; the others don't yet:
@@ -226,43 +221,20 @@ on the Pi (there is no `~/bin`), and `/etc/asound.conf` was never created.
    they could pick a codec the Zero W can't decode. Left to check: it looks better on the panel
    and plays smoothly on the Pi.
 
-4. **Crop each video to the portrait frame, centred by hand** (content track; added
-   2026-12-17, not started). Today mpv's `panscan=1` fills the portrait panel by cutting the
-   sides off every landscape video, always around the centre, so the important part of the
-   picture can end up off-screen. The user wants the skill to produce videos already cropped
-   to the panel's shape, with the user watching each video and choosing where the crop sits.
+4. **Crop each video to the portrait frame, placed by hand.** **Built 2026-12-22** as
+   `tools/cabletv.py crop FILE`. Without it, mpv's `panscan=1` cuts the sides off around the
+   centre, so the important part of the picture can end up off-screen.
 
-   What the crop is: the full height of the source and a strip of width
-   `source_height × panel_width ÷ panel_height`. For a 1280x720 source on a 728x1024 portrait
-   panel that is **512x720** (about 40% of the frame). The width depends on the real panel
-   resolution, so settle §3 conflict 2 first (1024x768 would give 540; 1080x728 gives 485).
+   It opens a local browser page with the video and a draggable frame, crops with ffmpeg
+   (H.264), checks the result, and only then moves the original to
+   `videos/originals/NN_name/`. One position per video. Running it again re-crops from the
+   original. Always crop on a computer, never on the Pi.
 
-   Sketch of the flow, to confirm with the user:
-   1. Download as today (after the quality fix).
-   2. Preview on the dev computer with the crop box applied and let the user move it until
-      the right content is in view, e.g. `mpv --video-crop=512x720+X+0 file.mp4`
-      (mpv ≥ 0.38) or ffmpeg still frames with the box drawn at a few candidate offsets.
-   3. Record the chosen offset `X` and bake it in:
-      `ffmpeg -i in.mp4 -vf "crop=512:720:X:0" -c:v libx264 -pix_fmt yuv420p -c:a copy out.mp4`.
-      Cropping forces a re-encode; keep it H.264 so the Zero W can decode it.
-   4. Validate as today, plus check the output is 512x720 (or the agreed size), and test-play
-      on the Pi.
+   The size is `source_height × panel_width ÷ panel_height`: **540x720** from 1280x720 for the
+   1024x768 panel.
 
-   Side benefits: smaller files and less decoding work for the Zero W. Retest the mpv
-   rotation flags with portrait-shaped files; with the aspect already matching, `panscan`
-   should become a no-op.
-
-   Decided (2026-12-17):
-   - **Keep the uncropped original** somewhere, for re-cropping later. Where is not decided;
-     a suggestion is `videos/originals/NN_name/` locally (ignored by Git like the rest of
-     `videos/`). Only the cropped file goes to the Pi.
-   - **Always crop on the computer** before the file is copied to the Pi; never on the Pi.
-
-   Still open:
-   - One fixed offset per video, or different offsets for different parts of a video
-     (for example, a set where the subject moves around)?
-   - How to pick the offset: an interactive preview, or choosing from a few framed stills?
-   - Where exactly the originals live (see above).
+   Left: use it on a real video, play that on the Pi, and check that `panscan` has nothing left
+   to cut. If one position per video proves too limiting, consider several per video.
 
 5. **Stage 2** per the design doc. Install `fonts-terminus` first. Wait for
    `/tmp/mpv.sock` to exist before sending the overlay. Keep the no-extra-dependencies rule
@@ -329,6 +301,8 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-22 | "Add crop picker and channel placeholders…" | `tools/cabletv.py crop`: browser page to place the portrait crop, one position per video, originals kept in `videos/originals/`. Finished the to-do list before Stage 2: placeholder channel folders in Git, README usage for TTY1 and SSH | Crop a real video and play it on the Pi; `push`, `log` |
+| 2026-12-22 | "Add crop picker and channel placeholders…" | Key login from the Windows PC. Renamed the channel 5 folder on the Pi, deployed `tv.sh`, and measured playback: software decoding couldn't keep up even at 360p, so `tv.sh` now uses hardware decoding (figures in `docs/pi-setup.md` §4). Settled the screen resolution as 1024x768 (§3 conflict 2) | Confirm picture, orientation and sound by eye (§3 conflict 1) |
 | 2026-12-22 | "Restore SSH access to the Pi and capture its state…" | Restored SSH key login and `sudo` without reflashing. Captured `docs/pi-state.txt`: panel is 1024x768, `video=` is not on the kernel command line, no `mpv.conf`, `asound.conf` or `~/bin/tv.sh`. Filled "On Pi" in `docs/channels.md` | §3 conflicts 1 and 2; rename the channel 5 folder and copy `tv.sh` to the Pi |
 | 2026-12-22 | "Add cross-platform cabletv tool…" | New `tools/cabletv.py` (`doctor`, `download`, `validate`) with tests and `requirements.txt`. Fixed download quality (360p → 720p H.264 on a test video). Skill and docs now use the tool | `crop`, `push`, `log`; run it on the MacBook; playback check on the Pi; sync installed skill copies |
 | 2026-12-22 | "Add cross-platform cabletv tool…" | Recorded the Windows PC's tools in `docs/pi-setup.md` §8; added `.gitattributes` (`tv.sh` had been checked out with CRLF there, which breaks it on the Pi); tried the Pi from there: unreachable, no key; corrected the password-reset row in `docs/pi-setup.md` §1 | Find the Pi on the network; try key login from the MacBook; — |

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-A Raspberry Pi Zero W cyberdeck housed in an old PC case. The monitor is 1024x728 oriented vertically, connected via HDMI. Videos are downloaded with yt-dlp in vertical 720p format and played with mpv.
+A Raspberry Pi Zero W cyberdeck housed in an old PC case. The monitor is 1024x768 oriented vertically, connected via HDMI. Videos are downloaded with yt-dlp in vertical 720p format and played with mpv.
 
 The PC case's front panel connectors (POWER SW, RESET SW, POWER LED, HDD LED) are wired to the Pi's GPIO pins per the wiring diagram in `pi-panel-circuit.html`.
 
@@ -37,8 +37,8 @@ Minimal `tv.sh` that launches mpv against one channel folder with `--loop-playli
 
 ### Todo (before Stage 2)
 
-- [ ] Add a dummy `videos/channels/` directory framework to the repo with placeholder subfolders (`01_lofi/`, `02_nature/`, `03_synthwave/`) and a `.gitkeep` in each, so the repo reflects the expected structure without committing actual video files
-- [ ] Update README with proper usage covering both contexts: running directly on the Pi (TTY1) vs. launching/controlling over SSH
+- [x] Add a dummy `videos/channels/` directory framework to the repo with placeholder subfolders (`01_lofi/`, `02_toonami/`, `03_ddr/`, matching `docs/channels.md`) and a `.gitkeep` in each, so the repo reflects the expected structure without committing actual video files
+- [x] Update README with proper usage covering both contexts: running directly on the Pi (TTY1) vs. launching/controlling over SSH
 
 ### Stage 2: Channel overlay
 
@@ -99,7 +99,7 @@ Wire `~/.bashrc` to auto-launch `tv.sh` on TTY1 and expose aliases for control f
 
 - **Board:** Raspberry Pi Zero W
 - **OS:** Raspbian Trixie (uses KMS display driver `vc4-kms-v3d`)
-- **Display:** 1024x728 monitor, physically mounted vertically (portrait)
+- **Display:** 1024x768 monitor, physically mounted vertically (portrait)
 - **Rotation method:** KMS scanout rotation in `/boot/config.txt`: `video=HDMI-A-1:rotate=90`
   - `display_rotate=3` does NOT work on Trixie/Bookworm — ignored by KMS driver
   - Cannot remove KMS overlay (`dtoverlay=vc4-kms-v3d`) — would lose hardware acceleration needed for video playback on Zero W

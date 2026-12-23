@@ -71,8 +71,20 @@ audio-device=alsa/default
 - `panscan=1` crops the sides so the video fills the portrait screen with no black bars
   (user's explicit preference).
 - `video-rotate=270` pairs with the KMS rotation above. If the rotation setup changes, retest.
-- Whether mpv is actually using hardware decoding on the Zero W has **not** been checked.
-  Look at `mpv -v` output or the `hwdec-current` property.
+- **Hardware decoding must be asked for** (`--profile=fast --hwdec=v4l2m2m-copy`, set in `tv.sh`).
+  Measured on the Pi 2026-12-22, about 9 s per run after start-up:
+
+  | Video | Options | Dropped frames | CPU | In sync |
+  |---|---|---|---|---|
+  | 540x360, 24 fps | `profile=fast`, software | 132 | 98% | no, 2 s behind |
+  | 540x360, 24 fps | `+ hwdec=v4l2m2m-copy` | 0 | 65% | yes |
+  | 540x720, 30 fps (the cropped size) | `+ hwdec=v4l2m2m-copy` | 0 | 88% | yes |
+  | 540x720, already turned 90° | `hwdec=v4l2m2m`, no `--video-rotate` | 0 | 44% | yes |
+
+  Plain `hwdec=v4l2m2m` with `--video-rotate` logs overlay errors and probably shows no picture.
+  Saving videos already turned would halve the load, if Stage 2's banner or 60 fps videos need the
+  room; how that looks on the screen hasn't been checked.
+- mpv takes about 10 s from launch to a moving picture.
 
 Channel-engine launch flags (confirmed working in testing):
 
@@ -121,8 +133,7 @@ Steps suggested, not confirmed as applied:
   are copied from a dev machine with `scp`; the repo's local copies under
   `videos/channels/` are gitignored.
 - Early tests used files such as `videos/raw/french_house_to_whimsically_vibe_to_720.mp4`.
-- The repo's `bin/tv.sh` is **not** deployed: `~/bin` doesn't exist (2026-12-22)
-  (README: `scp bin/tv.sh pi:~/bin/tv.sh`).
+- The repo's `bin/tv.sh` is deployed to `~/bin/tv.sh` (2026-12-22; how: README, Deploy).
 - Optional USB storage: `lsblk`, then `sudo mkdir -p /mnt/usb && sudo mount /dev/sda1 /mnt/usb`.
   Needs an OTG hub if anything else uses the single USB data port.
 
@@ -174,10 +185,9 @@ Everything needed to continue is in Git except the items below.
   - Has: git 2.43, OpenSSH 9.5 (`ssh`, `scp`), Python 3.13 and 3.11, Node 22, winget, choco.
   - Missing when checked: yt-dlp, ffmpeg/ffprobe, mpv. yt-dlp is now in the repo's `.venv`;
     ffmpeg 9.1 is installed with winget. `doctor` reports Ready.
-  - No SSH key and no `~/.ssh/config`, so no key login to the Pi and no `pi` alias.
+  - Key login to the Pi works (set up 2026-12-22). No `~/.ssh/config`, so no `pi` alias.
   - On the same subnet as the Pi's recorded address (`192.168.1.157/24`), but
-    `192.168.1.151` did not answer ping or port 22, and `ironhide.local` did not resolve.
-    The Pi was off, off Wi-Fi, or on another address.
+    `192.168.1.151`. `ironhide.local` resolves here while the Pi is on.
   - Git checks files out with CRLF here (`core.autocrlf=true`); `.gitattributes` keeps
     `*.sh` as LF so scripts copied to the Pi still run.
 - **yt-download skill:** installed for Claude Code at `~/.claude/skills/yt-download/` on the

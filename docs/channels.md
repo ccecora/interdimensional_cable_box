@@ -17,9 +17,10 @@ cropped, copied to the Pi or removed. The yt-download skill does this as its las
 - **Video columns:**
   - **Source** — the YouTube URL, so the video can be re-downloaded.
   - **Res** — width x height of the file as saved.
-  - **Crop X** — horizontal offset chosen for the portrait crop (`—` until cropping exists;
-    see HANDOFF §6 step 4).
-  - **Original** — where the uncropped original is kept (`—` if none).
+  - **Crop X** — horizontal position of the portrait crop in the original, printed by
+    `tools/cabletv.py crop` (`—` if not cropped).
+  - **Original** — where the uncropped original is kept (`—` if none): normally
+    `videos/originals/NN_name/`, plus which computer. Originals aren't in Git.
   - **On Pi** — `yes`, `no`, or `?` if not checked.
   - **Added** — date downloaded.
 - **Type** and **Specificity:** see [Channel types](#channel-types-draft). Both are for making
@@ -65,13 +66,12 @@ Channels with no type yet, which may call for a new type later:
 | 5 | `05_sets_in_japanese_locations` | collecting | music | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
 
 Channel 5 was `6_sets_in_japanese_locations` until 2026-12-17; it replaced the "05 Japan"
-idea. The Pi still has the old folder name (2026-12-22); rename it there too:
-`mv ~/videos/channels/6_sets_in_japanese_locations ~/videos/channels/05_sets_in_japanese_locations`.
+idea. Renamed on the Pi too on 2026-12-22.
 
 ## Ideas
 
-Channels planned but without a folder yet. The folder is created, and the row moves to the
-Lineup, when the first video is downloaded. **Specificity was confirmed by the user on
+Channels planned but without videos yet (01–03 have empty placeholder folders in Git). The row moves to the
+Lineup when the first video is downloaded. **Specificity was confirmed by the user on
 2026-12-17** for every channel, and types for every channel except the two marked `?`.
 
 The starting list (2026-12-17), "just to start":
@@ -115,8 +115,7 @@ Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder name
 - **Everything downloaded so far is 360p.** It was fetched with the old
   `best[height<=720]` setting, which picks YouTube's low-quality streams. Re-download these
   with `tools/cabletv.py download`, which fixes this; that needs their source URLs.
-- **"On Pi" checked 2026-12-22** by file name and size. Channel 5's folder there is still
-  `6_sets_in_japanese_locations`. The Pi also has one video outside any channel, source
+- **"On Pi" checked 2026-12-22** by file name and size. The Pi also has one video outside any channel, source
   unknown: `~/videos/raw/french_house_to_whimsically_vibe_to_720.mp4`, plus a file of the same
   size at `~/videos/french_house_to_whimsically_vibe_to[MISFORMATTED].mp4`.
 - Recorded 2026-12-17 from the original MacBook's `videos/channels/` with `ffprobe`.

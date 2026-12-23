@@ -5,7 +5,7 @@ A Raspberry Pi Zero W cyberdeck built into an old PC case that behaves like a TV
 ## Hardware
 
 - Raspberry Pi Zero W running Raspbian Trixie (KMS driver `vc4-kms-v3d`)
-- 1024x728 HDMI monitor mounted vertically (portrait)
+- 15" 1024x768 HDMI monitor mounted vertically (portrait)
 - PC case front panel (POWER SW, RESET SW, POWER LED, HDD LED) wired to the Pi's GPIO per [docs/hardware.md](docs/hardware.md)
 
 Project status, roadmap and next steps: [HANDOFF.md](HANDOFF.md). Spec: [docs/design/cyberdeck-tv-design.md](docs/design/cyberdeck-tv-design.md).
@@ -20,25 +20,33 @@ Project status, roadmap and next steps: [HANDOFF.md](HANDOFF.md). Spec: [docs/de
 - Per-channel playlist order, video index, and timestamp are persisted in `~/.tv_state.json`
 - The OSD banner is rendered via mpv's `osd-overlay` IPC command using inline ASS (with `\frz90` to counter-rotate text against the KMS rotation)
 
-## Control
+## Usage
 
-Local aliases (set in `~/.bashrc`):
+**What works today (Stage 1):** `tv.sh` plays one channel folder on a loop. Pass the folder; without
+one it plays `~/videos/channels/01_lofi`.
 
-```
-tv    # launch the daemon
-tvn   # channel up
-tvp   # channel down
-tvq   # quit
-```
+### On the Pi (keyboard and screen, TTY1)
 
-Remote control over SSH:
-
-```
-ssh pi 'tv-remote.sh next'
-ssh pi 'tv-remote.sh prev'
+```bash
+~/bin/tv.sh ~/videos/channels/01_lofi
 ```
 
-The daemon auto-launches on TTY1 via `~/.bashrc`. A physical USB controller is planned.
+Ctrl-C stops it.
+
+### Over SSH, from another computer
+
+The picture still appears on the Pi's screen. `-t` is needed so that Ctrl-C reaches the Pi.
+
+```bash
+ssh -t ironhide@192.168.1.151 '~/bin/tv.sh ~/videos/channels/01_lofi'
+```
+
+### Planned (Stages 3 and 4, not built yet)
+
+- On the Pi, `tv.sh` starts by itself on TTY1 via `~/.bashrc`; SSH logins never start it. Arrow keys
+  change channel, and a USB controller is planned.
+- Aliases on the Pi: `tv` (launch), `tvn` (channel up), `tvp` (channel down), `tvq` (quit).
+- Over SSH: `ssh ironhide@192.168.1.151 '~/bin/tv-remote.sh next'` (or `prev`).
 
 ## Dependencies
 
@@ -51,11 +59,17 @@ The daemon auto-launches on TTY1 via `~/.bashrc`. A physical USB controller is p
 Scripts live in `bin/` and deploy to `~/bin/` on the Pi:
 
 ```bash
-scp bin/tv.sh pi:~/bin/tv.sh
+ssh ironhide@192.168.1.151 'mkdir -p ~/bin'
+scp bin/tv.sh ironhide@192.168.1.151:~/bin/
+ssh ironhide@192.168.1.151 'chmod +x ~/bin/tv.sh'
 ```
 
-Then launch:
+## Downloading and cropping videos
+
+This happens on your own computer, never on the Pi. Set it up with
+[docs/pi-setup.md §8](docs/pi-setup.md#8-dev-machines), then:
 
 ```bash
-ssh pi '~/bin/tv.sh'
+python tools/cabletv.py download "URL" --channel 01_lofi
+python tools/cabletv.py crop "videos/channels/01_lofi/NAME.mp4"
 ```

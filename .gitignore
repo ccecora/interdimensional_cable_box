@@ -221,4 +221,8 @@ __marimo__/
 .context/
 .claude/
 # project specific
-videos/
+# Videos stay out of Git; only the .gitkeep placeholders in channel folders are tracked.
+videos/**
+!videos/channels/
+!videos/channels/*/
+!videos/channels/*/.gitkeep

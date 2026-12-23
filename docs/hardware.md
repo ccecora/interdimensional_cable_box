@@ -6,7 +6,7 @@
 |---|---|
 | Computer | Raspberry Pi Zero W (single-core ARMv6, 512 MB RAM, Wi-Fi 2.4 GHz, Bluetooth) |
 | Ports used | **Mini-HDMI** (not micro) → monitor; micro-USB **PWR** for power; micro-USB **USB** (OTG) is the only data port |
-| Display | Monitor mounted **vertically** (portrait), HDMI. Resolution is recorded inconsistently (1024x728 / 1080x728); check `cat /sys/class/drm/card*-HDMI-A-1/modes` |
+| Display | VSDISPLAY 15", panel G150XGE-1000, **1024x768** (4:3), 1000 nits ([listing](https://www.amazon.com/dp/B0BFRF126F)). Mounted **vertically** (portrait), HDMI. Its EDID has generic data: ignore the 26" widescreen size and the 1080p modes it claims |
 | Audio | Through HDMI to the monitor, out of the monitor's 3.5 mm aux jack |
 | Enclosure | Old PC case. Its front panel header cables (POWER SW, RESET SW, POWER LED+/−, HDD LED) are reused |
 | Pi case | Has GPIO labels printed on it: [images/pi-case-gpio-labels.jpg](images/pi-case-gpio-labels.jpg) |
