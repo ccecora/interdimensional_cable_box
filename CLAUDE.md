@@ -14,8 +14,10 @@ rewriting it, and don't start a stage until the previous one passes its success 
 the Pi.
 
 Hard constraints:
-- Pi Zero W, Pi OS Lite 32-bit (Trixie). H.264 only, ≤720p. Keep the KMS driver.
-- mpv OSD must use `osd-overlay` with ASS `\frz90` (KMS rotates the screen after mpv renders).
+- Pi Zero W, Pi OS Lite 32-bit (Trixie). H.264 only. Keep the KMS driver.
+- Every video on the Pi must come from `tools/cabletv.py crop` (1024x768, already turned, ≤30 fps).
+  `tv.sh` does not rotate; anything else plays sideways.
+- mpv OSD must use `osd-overlay` with ASS `\frz90` (the monitor is a landscape screen on its side).
 - bash + inline python3 only on the Pi; no socat/jq.
 - Pi: `ssh ironhide@192.168.1.151` (README also uses an `ssh pi` alias). Boot files are in `/boot/firmware/`.
 - The Pi's shell is bash: use `~/.bashrc`, not `.zshrc`.

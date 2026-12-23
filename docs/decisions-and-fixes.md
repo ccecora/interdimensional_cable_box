@@ -6,11 +6,12 @@
 |---|---|---|
 | **Raspberry Pi OS Lite (32-bit, Trixie)** | Lightest current OS for a 512 MB single-core board; no desktop to compete for RAM | **LibreELEC/Kodi** was the first pick, but its last Pi Zero build is 9.2 (2020, Kodi 18); 10.0+ has no Zero/Pi 1 images |
 | **mpv for playback** | Lightweight, hardware-accelerated, plays nearly every format, JSON IPC socket for scripting | Browser playback: the Zero W can't handle HTML5 video |
-| **yt-dlp for YouTube**, download first rather than stream | Local files can use higher quality (up to 720p here); streaming must stay ≤480p | Kodi YouTube add-on (went with LibreELEC) |
-| **720p cap** | Matches the panel's short edge (768 px); bigger files gain nothing | 1080p |
+| **yt-dlp for YouTube**, download first rather than stream | Local files can use higher quality (up to 1080p here); streaming must stay ≤480p | Kodi YouTube add-on (went with LibreELEC) |
+| **Download up to 1080p, save as 1024x768** | A cropped 720p video fills only half of the panel's pixels; cropped 1080p fills all of them. Replaces the 720p cap | 720p; 1440p and up (no gain) |
 | **H.264 only** | The Zero W's hardware decoder handles H.264; VP9/AV1 stutter or fail | |
-| **`panscan=1` (crop to fill)** | User explicitly wanted no black bars, accepting cropped sides | Letterboxing; rotating the video to fill |
-| **Hardware decoding, `--profile=fast --hwdec=v4l2m2m-copy`** in `tv.sh` | Software decoding drops frames and loses sync even at 360p (figures in `docs/pi-setup.md` §4) | `v4l2m2m` without `-copy`: half the CPU, but can't rotate the video |
+| **Fill the screen, crop the sides** (first with `panscan=1`; now in `cabletv.py crop`) | User explicitly wanted no black bars, accepting cropped sides | Letterboxing; rotating the video to fill |
+| **Turn videos while cropping; `tv.sh` doesn't rotate** | Lets the Pi show decoded frames directly: full detail at 45% CPU instead of dropping 1 frame in 4 (figures in `docs/pi-setup.md` §4) | Rotating in mpv: only manages 540x720 |
+| **At most 30 fps** | Tested smooth, and even on a 60 Hz screen; `crop` reduces faster videos | 60 fps |
 | **Keep the KMS driver** | Needed for hardware-accelerated video | Legacy driver (would make `display_rotate` work but loses acceleration; deprecated) |
 | **Subfolders = channels**, under `~/videos/channels/` | User's choice; simplest mental model | Flat folder, playlist files |
 | **Channel folders `NN_name`** (e.g. `01_lofi`, `0_short_clips`), parsed `^(\d+)_(.+)$`, sorted by number, non-matching folders skipped with a warning | User-defined channel number + label, unrelated to the YouTube uploader; numeric sort avoids `10_` sorting before `2_`; gaps in numbering are fine | Using the YouTube channel name (built first, then explicitly rejected); plain names |
@@ -57,8 +58,8 @@
 | `display_rotate=1` in `config.txt` did nothing | Ignored by the KMS driver Trixie/Bookworm use | Don't use it |
 | `video=HDMI-A-1:rotate=90` in `config.txt` did nothing | Kernel command-line option placed in the firmware config | Belongs in `/boot/firmware/cmdline.txt` (single line). It later ended up active |
 | Text console orientation | KMS `video=` setting vs console | `fbcon=rotate:3` in `cmdline.txt` (result unconfirmed) |
-| Video orientation | | `--video-rotate=270` in mpv (or `mpv.conf`) |
-| Black bars around landscape video on the portrait panel | mpv preserves aspect ratio | `panscan=1` |
+| Video orientation | | Was `--video-rotate=270` in mpv; now videos are saved turned |
+| Black bars around landscape video on the portrait panel | mpv preserves aspect ratio | Was `panscan=1`; now `cabletv.py crop` |
 
 ### OSD channel banner (the long one)
 

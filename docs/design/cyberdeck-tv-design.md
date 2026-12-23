@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-A Raspberry Pi Zero W cyberdeck housed in an old PC case. The monitor is 1024x768 oriented vertically, connected via HDMI. Videos are downloaded with yt-dlp in vertical 720p format and played with mpv.
+A Raspberry Pi Zero W cyberdeck housed in an old PC case. The monitor is 1024x768 oriented vertically, connected via HDMI. Videos are downloaded with yt-dlp, cropped to portrait and turned on a computer (`tools/cabletv.py crop`), and played with mpv.
 
 The PC case's front panel connectors (POWER SW, RESET SW, POWER LED, HDD LED) are wired to the Pi's GPIO pins per the wiring diagram in `pi-panel-circuit.html`.
 
@@ -100,7 +100,7 @@ Wire `~/.bashrc` to auto-launch `tv.sh` on TTY1 and expose aliases for control f
 - **Board:** Raspberry Pi Zero W
 - **OS:** Raspbian Trixie (uses KMS display driver `vc4-kms-v3d`)
 - **Display:** 1024x768 monitor, physically mounted vertically (portrait)
-- **Rotation method:** KMS scanout rotation in `/boot/config.txt`: `video=HDMI-A-1:rotate=90`
+- **Rotation method:** none on the Pi (corrected 2026-12-22). The `video=HDMI-A-1:rotate=90` line in `config.txt` has no effect; videos are saved already turned, and OSD text is turned with `\frz90`
   - `display_rotate=3` does NOT work on Trixie/Bookworm — ignored by KMS driver
   - Cannot remove KMS overlay (`dtoverlay=vc4-kms-v3d`) — would lose hardware acceleration needed for video playback on Zero W
 - **Video player:** mpv
@@ -131,9 +131,9 @@ Each channel is a subdirectory of `~/videos/channels/` in the format `NN_name/` 
 
 ### Screen Rotation & OSD
 
-The KMS rotation (`video=HDMI-A-1:rotate=90`) rotates the entire framebuffer AFTER mpv renders. This means:
+**Corrected 2026-12-22:** nothing on the Pi rotates the picture. The monitor is a landscape screen mounted on its side, so everything mpv draws appears turned. Where this section says "KMS rotation", read "sideways monitor"; the OSD rules are the same. This means:
 
-1. `--video-rotate=270` is needed in mpv to orient the video correctly
+1. Videos must be turned beforehand (`tools/cabletv.py crop`); don't add `--video-rotate`
 2. mpv's OSD coordinate system does NOT rotate with the KMS rotation
 3. `--osd-align-x=left --osd-align-y=top` maps to the physical top-right corner of the vertical screen
 4. OSD text rendered via `--osd-msg1` or `show-text` is plain text only — no ASS tag support, so text appears sideways after KMS rotation
@@ -184,7 +184,7 @@ The `--osd-font`, `--osd-color`, etc. mpv flags do NOT apply to `osd-overlay`. A
 ### mpv Launch Flags (confirmed working)
 
 ```bash
-mpv --panscan=1 --video-rotate=270 \
+mpv --profile=fast --hwdec=v4l2m2m --drm-draw-plane=overlay --drm-drmprime-video-plane=primary \
   --input-ipc-server=/tmp/mpv.sock \
   --really-quiet \
   --no-terminal \

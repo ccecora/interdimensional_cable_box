@@ -8,8 +8,8 @@
 > **Keep this file current.** Every change to the project updates the status here (§3–§6)
 > and adds an entry at the top of §9, in the same commit as the work.
 >
-> **One blocker is open** (see [Blockers](#blockers)): the dev tooling isn't fully
-> cross-platform yet. Pi access was restored on 2026-12-22.
+> **Start with Blocker 3** (see [Blockers](#blockers)): the Pi restarts by itself during
+> playback. Blocker 2 (dev tooling not fully cross-platform) is also open. Pi access was restored on 2026-12-22.
 
 ## 1. What this project is
 
@@ -37,7 +37,7 @@ reviewing it.
 tools/cabletv.py   Dev-machine tool: doctor, download, validate, crop (tests: tools/test_cabletv.py)
 tools/crop.html    The crop picker page that `crop` opens in the browser
 requirements.txt   yt-dlp, installed into .venv/ (ignored)
-bin/tv.sh          Stage 1: exec mpv --profile=fast --hwdec=v4l2m2m-copy --panscan=1 --video-rotate=270 --loop-playlist on one channel folder
+bin/tv.sh          Stage 1: exec mpv --loop-playlist on one channel folder of prepared videos
 README.md          Project overview, control aliases, deploy (scp bin/tv.sh pi:~/bin/)
 HANDOFF.md         This file
 CLAUDE.md          Pointer and rules for Claude Code
@@ -74,12 +74,11 @@ configuration. `bin/tv.sh` is in the repo and the configuration is documented in
 - Afterwards, clear the old host key on each dev machine: `ssh-keygen -R 192.168.1.151`.
   Check the IP didn't change.
 - Redo the setup in this order, recording the real values as you go:
-  1. Boot rotation: `video=HDMI-A-1:rotate=90` in `/boot/firmware/cmdline.txt` (settles
-     §3 conflict 1). Keep `dtoverlay=vc4-kms-v3d` in `config.txt`.
+  1. No boot rotation needed (§3 conflict 1). Keep `dtoverlay=vc4-kms-v3d` in `config.txt`.
   2. `sudo apt update && sudo apt full-upgrade`
   3. `sudo apt install mpv ffmpeg python3-pip fonts-terminus`
   4. yt-dlp from pip, not apt: `sudo pip3 install yt-dlp --break-system-packages`
-  5. `~/.config/mpv/mpv.conf` with `panscan=1` and `video-rotate=270`
+  5. No `mpv.conf` needed; `tv.sh` sets every option
   6. Check HDMI audio with `aplay -l` (see `docs/pi-setup.md` §5)
   7. `mkdir -p ~/bin ~/videos/channels`; copy `bin/tv.sh` and the channel folders over
      with `scp`
@@ -95,13 +94,39 @@ syntax, POSIX paths, and an `ssh pi` alias. The Pi side stays as it is (Linux, b
 is only about the computer that downloads, crops, validates and copies videos. See §6 step
 0b.
 
+### Blocker 3: the Pi restarts by itself during playback (OPEN, 2026-12-22)
+
+Twice in one evening: once between about 22:16 and 22:22, after the user had been playing test
+clips in the new mode, and once at about 22:35, 8.5 minutes into a test of the new `tv.sh` on the
+converted tofu store video.
+
+- **Probably not power:** after the second restart `vcgencmd get_rsts` gave `20`, which reads as a
+  watchdog reset rather than a power-on (a normal reboot can look the same). No low-voltage flags;
+  the adapter is rated 3 A.
+- **Not heat, memory or lag:** 50 °C, 240 MB available and all 24 frames/s on screen up to the end.
+- **Main suspect, unproven:** the new playback mode (`--hwdec=v4l2m2m` with the `--drm-` plane
+  options). The old mode (`--hwdec=v4l2m2m-copy --video-rotate=270`, commit `0a99660`) was never
+  tested for more than a few minutes.
+
+Next:
+1. Repeat the test while streaming the kernel log to the computer (`ssh … dmesg -w > kernel.log`):
+   copy `tools/pi/soak.py` to the Pi and run `python3 soak.py FOLDER 900`. A run was in progress
+   when this was written; its result is not recorded here.
+2. Run the old mode equally long. Prepared videos are already turned, so leave out
+   `--video-rotate`; expect dropped frames at 1024x768.
+3. Logs are lost at restart (`Storage=volatile`). The user can make them persistent with a
+   `Storage=persistent` drop-in in `/etc/systemd/journald.conf.d/` (needs their sudo password).
+4. If the new mode is the cause: try a kernel/mpv update, a smaller size, or a Pi Zero 2 W.
+
+Don't start Stage 2 until playback survives at least 30 minutes.
+
 ## 3. Open conflicts to settle with the user
 
 | # | Conflict | Evidence | How to settle |
 |---|---|---|---|
-| 1 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | **Checked 2026-12-22:** `video=` is only in `config.txt` and is absent from `/proc/cmdline`, so it is probably doing nothing. mpv's `--video-rotate=270` turns only the video, not the OSD, which would explain the sideways OSD without any KMS rotation. mpv also reports a plain 1024x768 screen with no rotation applied by the system. Confirm on the screen, then correct the README and design doc with the user |
+| 1 | **Where the screen rotation lives** | Older notes said KMS rotation, via `video=` in `config.txt` | **Settled 2026-12-22:** the Pi doesn't rotate anything. `video=` in `config.txt` has no effect. Videos are saved already turned by `tools/cabletv.py crop`; README, design doc and Pi setup corrected |
 | 2 | **Display resolution** | Older notes said 1024x728 or 1080x728 | **Settled 2026-12-22:** 1024x768. The user identified the panel (VSDISPLAY 15" G150XGE-1000; see `docs/hardware.md`), and the Pi drives it in that mode. README, design doc and skill corrected |
-| 3 | **Download quality** | **Fixed 2026-12-22** in `tools/cabletv.py`: a test video came out 1280x720 H.264, where the old setting picked 640x360 | A 540x720, 30 fps test clip plays on the Pi with no dropped frames; judge a real video by eye |
+| 3 | **Download quality** | Old setting picked 360p | **Fixed 2026-12-22:** up to 1080p H.264, saved as 1024x768. Smooth on the TV at 30 fps |
 | 4 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Prefer `ironhide@192.168.1.151`, or one configurable host (part of §6 step 0b) |
 
 Resolved by the repo's design doc (no longer open): the folder is `~/videos/channels/`;
@@ -122,7 +147,7 @@ content track are collected from the other conversations; their order is a propo
 |---|---|---|
 | 0. Base system | Pi OS Lite, SSH, rotated display, mpv, HDMI audio | Access restored 2026-12-22 (SSH key and `sudo`). `mpv.conf` and `asound.conf` don't exist on the Pi; mpv opens the HDMI audio device, but nobody has confirmed hearing it |
 | Dev environment | Download/crop/validate tooling that runs on Mac, Windows and Linux | **In progress**: `doctor`, `download`, `validate` and `crop` work on the Windows PC; `push` and `log` not built; not yet run on macOS or Linux (Blocker 2) |
-| 1. Channel playlist loop | `tv.sh` plays one channel folder with `--loop-playlist` | **Done**; deployed to the Pi and hardware decoding added 2026-12-22. Picture and sound still to be confirmed by eye |
+| 1. Channel playlist loop | `tv.sh` plays one channel folder with `--loop-playlist` | Full-detail picture confirmed by the user 2026-12-22, but **the Pi restarts during playback (Blocker 3)**. Sound untested: needs a speaker (§6 step 1b) |
 | — Todo before Stage 2 | Placeholder `videos/channels/01_lofi/` etc. with `.gitkeep`; README usage for TTY1 vs SSH | **Done** 2026-12-22 |
 | 2. Channel overlay | IPC socket + reusable overlay function; styled ASS string validated on hardware | Not started |
 | 3. Switching with resume | Control FIFO, `tv-remote.sh`, local keyboard reader (`--input k`, evdev), state file, pause | Not started |
@@ -137,9 +162,8 @@ content track are collected from the other conversations; their order is a propo
   `ironhide@192.168.1.151` (hostname `Ironhide`). Details: [docs/pi-setup.md](docs/pi-setup.md).
   SSH key login works from the MacBook and the Windows PC, and `sudo` works with a new password (2026-12-22).
 - **Pi state captured** 2026-12-22: [docs/pi-state.txt](docs/pi-state.txt).
-- **Playback:** mpv with `panscan=1` and `video-rotate=270` in `tv.sh`.
-  `~/.config/mpv/mpv.conf` does not exist on the Pi, and the KMS rotation is probably not
-  active (§3 conflict 1).
+- **Playback:** `tv.sh` shows prepared videos directly from the hardware decoder; options and
+  measurements in [docs/pi-setup.md](docs/pi-setup.md) §4.
 - **yt-dlp:** current version from pip in `/usr/local/bin` on the Pi (the apt one was too old).
 - **Stage 1** committed (`bin/tv.sh`).
 - **OSD research:** a working recipe for readable text on the rotated screen
@@ -203,6 +227,11 @@ was never created.
    [docs/pi-setup.md §9](docs/pi-setup.md#9-capture-the-real-state-of-the-pi). **Captured
    2026-12-22** in `docs/pi-state.txt`. Left: settle conflicts 1, 2 and 4 in §3 with the user.
 
+1b. **Test audio (action item for the user).** Added 2026-12-22; waiting for a compatible
+   speaker for the monitor's 3.5 mm jack. mpv already opens the HDMI audio device without
+   errors. Then play a channel with `tv.sh` and check that it's audible, stays in sync, and the
+   volume is usable. If it's silent, see `docs/pi-setup.md` §5.
+
 2. **Finish "Todo before Stage 2".** **Done 2026-12-22.** The placeholders are `01_lofi`,
    `02_toonami` and `03_ddr`, following `docs/channels.md`; the design doc's original
    `02_nature` and `03_synthwave` clashed with that lineup. Stage 3's channel scan should skip
@@ -230,11 +259,10 @@ was never created.
    `videos/originals/NN_name/`. One position per video. Running it again re-crops from the
    original. Always crop on a computer, never on the Pi.
 
-   The size is `source_height × panel_width ÷ panel_height`: **540x720** from 1280x720 for the
-   1024x768 panel.
+   The size is `source_height × panel_width ÷ panel_height`: 810x1080 from
+   1920x1080, scaled to 768x1024 and saved turned as **1024x768**.
 
-   Left: use it on a real video, play that on the Pi, and check that `panscan` has nothing left
-   to cut. If one position per video proves too limiting, consider several per video.
+   Left: use the picker on a real 1080p video. If one position per video proves too limiting, consider several per video.
 
 5. **Stage 2** per the design doc. Install `fonts-terminus` first. Wait for
    `/tmp/mpv.sock` to exist before sending the overlay. Keep the no-extra-dependencies rule
@@ -266,10 +294,10 @@ was never created.
 ## 7. Constraints behind every decision
 
 - **Pi Zero W:** single-core ARMv6, 512 MB RAM, 32-bit OS. H.264 is the only codec with
-  practical hardware decoding; browser video is hopeless. Stream ≤480p; local files ≤720p.
+  practical hardware decoding; browser video is hopeless. Local files: 1024x768 at ≤30 fps, prepared by `tools/cabletv.py crop`.
 - **The KMS driver (`vc4-kms-v3d`) stays** for hardware-accelerated video. That rules out
   `display_rotate` and forces the OSD workaround.
-- **Portrait panel + KMS rotation:** mpv renders in unrotated space, so anything mpv draws
+- **Landscape panel mounted on its side:** mpv draws for a landscape screen, so anything mpv draws
   must be counter-rotated by hand.
 - **Headless appliance:** no desktop; SSH, a tty, and mpv on DRM.
 - **One micro-USB OTG data port:** keyboard/controller plus a USB drive needs an OTG hub.
@@ -301,6 +329,8 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-22 | "Play full-detail videos on the Pi…" | Download up to 1080p; `crop` saves 1024x768 files already turned, ≤30 fps; `tv.sh` shows them directly (45% CPU, was 88% at half the detail). Settled §3 conflict 1. Converted the tofu store video; downloaded and cropped a 1080p Bonsai workshop mix. **The Pi restarted twice: Blocker 3.** A test banner drew at 51% CPU | Replace the tofu store video with a 1080p download (needs its URL); longer playback test; mpv takes about 10 s to start, so Stage 3 should keep it running and load channels over IPC |
+| 2026-12-22 | "Add audio test action item…" | User confirmed `tv.sh` plays on the TV; the 360p source looks grainy. Added the audio test (§6 step 1b) | Get a speaker; measure the highest quality the Pi can play (768x1024 fills the panel) |
 | 2026-12-22 | "Add crop picker and channel placeholders…" | `tools/cabletv.py crop`: browser page to place the portrait crop, one position per video, originals kept in `videos/originals/`. Finished the to-do list before Stage 2: placeholder channel folders in Git, README usage for TTY1 and SSH | Crop a real video and play it on the Pi; `push`, `log` |
 | 2026-12-22 | "Add crop picker and channel placeholders…" | Key login from the Windows PC. Renamed the channel 5 folder on the Pi, deployed `tv.sh`, and measured playback: software decoding couldn't keep up even at 360p, so `tv.sh` now uses hardware decoding (figures in `docs/pi-setup.md` §4). Settled the screen resolution as 1024x768 (§3 conflict 2) | Confirm picture, orientation and sound by eye (§3 conflict 1) |
 | 2026-12-22 | "Restore SSH access to the Pi and capture its state…" | Restored SSH key login and `sudo` without reflashing. Captured `docs/pi-state.txt`: panel is 1024x768, `video=` is not on the kernel command line, no `mpv.conf`, `asound.conf` or `~/bin/tv.sh`. Filled "On Pi" in `docs/channels.md` | §3 conflicts 1 and 2; rename the channel 5 folder and copy `tv.sh` to the Pi |

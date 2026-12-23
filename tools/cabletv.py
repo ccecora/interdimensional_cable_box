@@ -26,7 +26,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHANNELS = ROOT / "videos" / "channels"
 ORIGINALS = ROOT / "videos" / "originals"
-MAX_HEIGHT = 720
+MAX_HEIGHT = 1080  # enough to fill the panel after cropping; more gains nothing
+MAX_FPS = 30  # what the Pi has been tested at, and even on a 60 Hz screen
+CROP_TAG = "cabletv-crop"  # marks files that are cropped, scaled and turned for the panel
 PANEL = (768, 1024)  # the screen as mounted: portrait, width x height
 CHANNEL_RE = re.compile(r"^(\d+)_(.+)$")  # same rule as tv.sh
 
@@ -178,6 +180,7 @@ def inspect(path, expected_duration=None):
         "audio": audio.get("codec_name") if audio else None,
         "duration": duration,
         "size": Path(path).stat().st_size,
+        "ready": CROP_TAG in data.get("format", {}).get("tags", {}).get("comment", ""),
     }
     if info["codec"] != "h264":
         problems.append(f"codec is {info['codec']}, the Pi needs h264")
@@ -192,7 +195,7 @@ def inspect(path, expected_duration=None):
     if not audio:
         warnings.append("no audio track")
     if info["fps"] > 31:
-        warnings.append(f"{info['fps']:.0f} fps: check that it plays smoothly on the Pi")
+        warnings.append(f"{info['fps']:.0f} fps: crop will reduce it to {MAX_FPS}")
     if info["height"] < 480:
         warnings.append(f"only {info['height']}p, so it may look soft")
 
@@ -208,9 +211,11 @@ def clock(seconds):
     return f"{hours}:{minutes:02}:{secs:02}" if hours else f"{minutes}:{secs:02}"
 
 
-def report(path, expected_duration=None):
+def report(path, expected_duration=None, for_pi=False):
     """Print the checks for one file. Returns (passed, info)."""
     info, problems, warnings = inspect(path, expected_duration)
+    if for_pi and info and not info["ready"]:
+        problems.append("not cropped for the screen yet; it would play sideways. Run: cabletv.py crop")
     print(f"{'FAIL' if problems else 'OK  '}  {Path(path).name}")
     if info:
         print(f"      {info['codec']} {info['width']}x{info['height']} {info['fps']:.0f} fps, "
@@ -234,7 +239,7 @@ def cmd_validate(args):
             raise ToolError(f"No such file or folder: {path}")
     if not files:
         raise ToolError("No .mp4 files to check.")
-    results = [report(path)[0] for path in files]
+    results = [report(path, for_pi=True)[0] for path in files]
     print(f"\n{sum(results)} of {len(results)} passed")
     return 0 if all(results) else 1
 
@@ -279,6 +284,7 @@ def download_one(url, channel, title=None, overwrite=False):
         print("\nRow for docs/channels.md:")
         print(f"| `{target.name}` | {info['webpage_url']} | {clock(details['duration'])} | "
               f"{details['width']}x{details['height']} | — | — | no | {datetime.date.today()} |")
+        print("Next: crop it. The Pi can't show it properly until then.")
     return passed
 
 
@@ -409,14 +415,22 @@ def pick_offset(source, width, height, box, start, open_browser=True):
     return result.get("offset")
 
 
-def encode_crop(source, target, box, offset):
+def encode_crop(source, target, box, offset, panel, fps):
+    """Crop, scale to the panel, and turn the picture a quarter turn left.
+
+    The panel is a landscape screen mounted on its side. Turning the video here means the Pi can
+    put decoded frames straight on the screen; rotating them itself is too slow at this size.
+    """
     x, y = (offset, 0) if box[2] == "x" else (0, offset)
     result = run([
         need_tool("ffmpeg"), "-v", "error", "-stats", "-y", "-i", str(source),
-        "-map", "0:v:0", "-map", "0:a:0?", "-vf", f"crop={box[0]}:{box[1]}:{x}:{y},setsar=1",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "4M", "-bufsize", "8M",
+        "-map", "0:v:0", "-map", "0:a:0?", "-vf", f"crop={box[0]}:{box[1]}:{x}:{y},"
+        f"scale={panel[0]}:{panel[1]}:flags=lanczos,setsar=1,transpose=cclock"
+        + (f",fps={MAX_FPS}" if fps > MAX_FPS + 1 else ""),
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "6M", "-bufsize", "12M",
         "-profile:v", "high", "-level:v", "4.0", "-pix_fmt", "yuv420p",
-        "-c:a", "copy", "-movflags", "+faststart", str(target),
+        "-c:a", "copy", "-metadata", f"comment={CROP_TAG}",
+        "-movflags", "+faststart", str(target),
     ], stdin=subprocess.DEVNULL)
     if result.returncode:
         raise ToolError("ffmpeg couldn't crop the video.")
@@ -434,12 +448,11 @@ def cmd_crop(args):
         info, problems, _ = inspect(file)
         if problems:
             raise ToolError(f"{file.name} has problems: {'; '.join(problems)}")
-        return info["width"], info["height"], info["duration"]
+        return info
 
     source = path
-    width, height, duration = size_of(path)
-    box = crop_box(width, height, args.panel)
-    already_cropped = (width - box[0]) + (height - box[1]) <= 4
+    info = size_of(path)
+    already_cropped = info["ready"]
     if original.exists():
         if not already_cropped and not args.replace_original:
             raise ToolError(
@@ -448,11 +461,12 @@ def cmd_crop(args):
             )
         if already_cropped:  # crop again, from the full picture
             source = original
-            width, height, duration = size_of(original)
-            box = crop_box(width, height, args.panel)
+            info = size_of(original)
     elif already_cropped:
-        print(f"{path.name} already has the screen's shape ({width}x{height}). Nothing to do.")
-        return 0
+        raise ToolError(f"{path.name} is already cropped and its original isn't on this computer.")
+
+    width, height = info["width"], info["height"]
+    box = crop_box(width, height, args.panel)
 
     room = width - box[0] if box[2] == "x" else height - box[1]
     if args.offset is not None:
@@ -467,11 +481,12 @@ def cmd_crop(args):
             return 1
     offset = clamp_offset(offset, room)
 
-    print(f"Cropping to {box[0]}x{box[1]} at {box[2]}={offset}", flush=True)
+    print(f"Cropping {box[0]}x{box[1]} at {box[2]}={offset}, saving as "
+          f"{args.panel[1]}x{args.panel[0]} (turned for the screen)", flush=True)
     working = path.with_name(path.stem + ".cropping.mp4")
     try:
-        encode_crop(source, working, box, offset)
-        problems = inspect(working, duration)[1]
+        encode_crop(source, working, box, offset, args.panel, info["fps"])
+        problems = inspect(working, info["duration"])[1]
         if problems:
             raise ToolError(f"The cropped file failed its checks: {'; '.join(problems)}")
         if source == path:  # keep the uncropped file before the cropped one takes its name
@@ -483,7 +498,7 @@ def cmd_crop(args):
 
     report(path)
     where = original.relative_to(ROOT).as_posix()
-    print(f"\nFor docs/channels.md: Res {box[0]}x{box[1]}, Crop {box[2].upper()} {offset}, "
+    print(f"\nFor docs/channels.md: Res {args.panel[1]}x{args.panel[0]}, Crop {box[2].upper()} {offset}, "
           f"Original `{where}` on this computer")
     return 0
 

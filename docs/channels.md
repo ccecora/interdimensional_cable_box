@@ -16,7 +16,8 @@ cropped, copied to the Pi or removed. The yt-download skill does this as its las
   `live` (on the Pi and playing).
 - **Video columns:**
   - **Source** — the YouTube URL, so the video can be re-downloaded.
-  - **Res** — width x height of the file as saved.
+  - **Res** — width x height of the file as saved. Cropped files are 1024x768: they are stored
+    turned a quarter left, to match the sideways screen.
   - **Crop X** — horizontal position of the portrait crop in the original, printed by
     `tools/cabletv.py crop` (`—` if not cropped).
   - **Original** — where the uncropped original is kept (`—` if none): normally
@@ -63,7 +64,7 @@ Channels with no type yet, which may call for a new type later:
 | # | Folder | Status | Type | Specificity | Theme | Videos |
 |---|---|---|---|---|---|---|
 | 0 | `0_short_clips` | collecting | ? | broad | Short clips (theme inferred from file names; confirm) | 3 |
-| 5 | `05_sets_in_japanese_locations` | collecting | music | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
+| 5 | `05_sets_in_japanese_locations` | collecting | music | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 2 |
 
 Channel 5 was `6_sets_in_japanese_locations` until 2026-12-17; it replaced the "05 Japan"
 idea. Renamed on the Pi too on 2026-12-22.
@@ -108,11 +109,12 @@ Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder name
 
 | File | Source | Duration | Res | Crop X | Original | On Pi | Added |
 |---|---|---|---|---|---|---|---|
-| `morning mix at a Japanese tofu store.mp4` | unknown (before tracking) | 46:23 | 540x360 | — | — | yes | 2026-05-28 |
+| `morning mix at a Japanese tofu store.mp4` | unknown (before tracking) | 46:23 | 1024x768 (from 540x360) | 134 | `videos/originals/05_sets_in_japanese_locations/`, Windows PC | yes | 2026-05-28 |
+| `chill japanese hiphop mix at Bonsai workshop l DJ SHOTA l Login.jp l hiphop chill ambient nujabes.mp4` | https://www.youtube.com/watch?v=TqTNaPB-4ow | 37:13 | 1024x768 (from 1512x1080) | 644 | `videos/originals/05_sets_in_japanese_locations/`, Windows PC | no (copied to `~/videos/bonsai.part`; move it into the channel folder under its real name) | 2026-12-22 |
 
 ## Notes
 
-- **Everything downloaded so far is 360p.** It was fetched with the old
+- **Everything downloaded before 2026-12-22 is 360p.** It was fetched with the old
   `best[height<=720]` setting, which picks YouTube's low-quality streams. Re-download these
   with `tools/cabletv.py download`, which fixes this; that needs their source URLs.
 - **"On Pi" checked 2026-12-22** by file name and size. The Pi also has one video outside any channel, source

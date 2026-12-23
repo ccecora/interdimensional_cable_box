@@ -86,7 +86,7 @@ class Inspect(unittest.TestCase):
         self.assert_problem(self.make("mpeg4.mp4", codec="mpeg4"), "needs h264")
 
     def test_too_tall(self):
-        self.assert_problem(self.make("tall.mp4", size="1920x1080"), "height is 1080")
+        self.assert_problem(self.make("tall.mp4", size="2560x1440"), "height is 1440")
 
     def test_wrong_pixel_format(self):
         self.assert_problem(self.make("444.mp4", pix="yuv444p"), "pixel format")
@@ -149,11 +149,11 @@ class Crop(unittest.TestCase):
         path = self.make("a.mp4")
         before = path.read_bytes()
         self.assertEqual(self.crop("--offset", "0"), 0)
-        self.assertEqual(self.size(path), (540, 720))
+        self.assertEqual(self.size(path), (1024, 768))
         self.assertEqual(self.kept.read_bytes(), before)
         first = path.read_bytes()
         self.assertEqual(self.crop("--offset", "740"), 0)  # again, from the original
-        self.assertEqual(self.size(path), (540, 720))
+        self.assertEqual(self.size(path), (1024, 768))
         self.assertNotEqual(path.read_bytes(), first)
         self.assertEqual(self.kept.read_bytes(), before)
         self.assertEqual([p.name for p in self.dir.iterdir()], ["a.mp4"])
@@ -167,6 +167,26 @@ class Crop(unittest.TestCase):
         self.assertEqual(self.kept.read_bytes(), before)
         self.assertEqual(self.crop("--offset", "0", "--replace-original"), 0)
         self.assertEqual(self.size(self.kept), (640, 360))
+
+    def test_turned_left_at_30_fps(self):
+        # White band along the top of the picture: it must end up on the left of the file.
+        path = self.dir / "a.mp4"
+        subprocess.run([cabletv.find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i",
+                        "color=black:size=1280x720:rate=60:duration=1,drawbox=h=200:color=white:t=fill",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)], check=True)
+        self.assertEqual(self.crop("--offset", "0"), 0)
+        self.assertAlmostEqual(cabletv.inspect(path)[0]["fps"], 30, delta=0.5)
+        row = subprocess.run([cabletv.find_tool("ffmpeg"), "-v", "error", "-i", str(path), "-vf",
+                              "scale=8:1:flags=area,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"],
+                             capture_output=True, check=True).stdout
+        self.assertGreater(row[0], 200)
+        self.assertLess(row[-1], 50)
+
+    def test_validate_wants_cropped_files(self):
+        self.make("a.mp4")
+        self.assertEqual(cabletv.main(["validate"]), 1)
+        self.crop("--offset", "0")
+        self.assertEqual(cabletv.main(["validate"]), 0)
 
     def test_failures_change_nothing(self):
         path = self.make("a.mp4")

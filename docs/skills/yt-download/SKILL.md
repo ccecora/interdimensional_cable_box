@@ -107,14 +107,16 @@ It resumes an interrupted download when run again, and won't replace an existing
 `--overwrite`.
 
 Key decisions baked in:
-- **720p max**: matches the panel's narrow dimension. Higher resolutions waste storage.
+- **1080p max**: after cropping, that fills the 768x1024 panel exactly. Higher gains nothing. If
+  only 720p or less exists, it still works but looks softer.
+- **30 fps is best**: `crop` reduces faster videos to 30. 24 fps plays, but looks less fluid.
 - **H.264 only**: the Pi Zero W has hardware H.264 decoding. VP9 and AV1 stutter or fail, so the
   tool never falls back to them.
 - **Separate video and audio streams, merged with ffmpeg**: YouTube's pre-merged files are
   usually only 360p.
 
 If the download fails, update yt-dlp first; `doctor` prints the exact command. YouTube changes
-often and old versions stop working. If there is no H.264 version at 720p or below, tell the
+often and old versions stop working. If there is no H.264 version at 1080p or below, tell the
 user the video isn't suitable.
 
 ### Step 5: Crop, then ask about transfer to the Pi
@@ -127,7 +129,9 @@ python tools/cabletv.py crop "videos/channels/CHANNEL/TITLE.mp4"
 
 This opens a page in the user's browser and waits. Run it in the background and tell the user to
 drag the green frame to the part they want, skip through the video to check it, and press **Save
-crop**. The user chooses the position; never pick it for them. The cropped video then takes the
+crop**. The user chooses the position; never pick it for them. The saved file is 1024x768 and turned a
+quarter left on purpose, to match the sideways screen, so it looks sideways on a computer. **Never
+copy an uncropped video to the Pi**: it would play sideways. The cropped video then takes the
 file's place in the channel, and the uncropped one moves to `videos/originals/CHANNEL/`. Running
 it again crops afresh from that original.
 
@@ -149,7 +153,7 @@ scp "videos/channels/CHANNEL/TITLE.mp4" ironhide@192.168.1.151:~/videos/channels
 
 ### Step 6: Check the result
 
-`download` already validated the file: H.264, height 720 or less, a pixel format the Pi can
+`download` already validated the file: H.264, height 1080 or less, a pixel format the Pi can
 decode, a duration matching YouTube's, and a clean decode at the start and end. To check files
 again:
 
@@ -160,27 +164,13 @@ python tools/cabletv.py validate "videos/channels/CHANNEL"
 - **`problem:`** lines mean the file won't work on the Pi. Download it again with `--overwrite`.
 - **`warning:`** lines (no audio, high frame rate, low resolution) are for the user to judge.
 
-**Remote validation (if transferred to Pi):**
+### Step 7: Play it on the TV
 
 ```bash
-ssh ironhide@192.168.1.151 'ffprobe -v error -show_entries stream=codec_name,width,height -of default=noprint_wrappers=1 ~/videos/channels/CHANNEL/TITLE.mp4 && mpv --length=5 --panscan=1 --video-rotate=270 ~/videos/channels/CHANNEL/TITLE.mp4'
+ssh -t ironhide@192.168.1.151 "~/bin/tv.sh ~/videos/channels/CHANNEL"
 ```
 
-Remote validation plays with `--panscan=1 --video-rotate=270` to confirm it looks correct on the vertical display. If playback stutters on the Pi, the resolution or codec is too heavy — redownload at `height<=480`.
-
-### Step 7: Confirm full playback command
-
-After validation passes, remind the user how to play the full video:
-
-```
-mpv "videos/channels/CHANNEL/TITLE.mp4"
-```
-
-If they have `~/.config/mpv/mpv.conf` set up with `panscan=1` and `video-rotate=270`, no extra flags are needed. Otherwise:
-
-```
-mpv --panscan=1 --video-rotate=270 "videos/channels/CHANNEL/TITLE.mp4"
-```
+Ask the user how it looks; Ctrl-C stops it. Expect about 10 seconds of black first.
 
 ### Step 8: Record it in `docs/channels.md`
 
@@ -225,5 +215,5 @@ all of it or specific videos, list its videos with
 | Validate every channel | `python tools/cabletv.py validate` |
 | List available formats | `.venv/bin/python -m yt_dlp --list-formats "URL"` |
 | Transfer to Pi | `scp -r "videos/channels/CHANNEL" ironhide@192.168.1.151:~/videos/channels/` |
-| Play on Pi | `mpv "$HOME/videos/channels/CHANNEL/TITLE.mp4"` |
+| Play on Pi | `ssh -t ironhide@192.168.1.151 "~/bin/tv.sh ~/videos/channels/CHANNEL"` |
 | Update yt-dlp | `.venv/bin/python -m pip install -U -r requirements.txt` |

@@ -39,7 +39,7 @@ The panel is mounted vertically. History of what was tried:
 | `video=HDMI-A-1:rotate=90` | reported later as "already specified in my boot config" | **Active**: OSD testing showed mpv's output being rotated after rendering |
 
 **Checked 2026-12-22:** `video=HDMI-A-1:rotate=90` is only in `config.txt` and is not in
-`/proc/cmdline`, so KMS rotation is probably **not** active; `fbcon=rotate:3` is in
+`/proc/cmdline`, so KMS rotation is **not** active; `fbcon=rotate:3` is in
 `cmdline.txt`. Not yet confirmed on the screen.
 
 **Earlier belief (likely wrong):** KMS scanout rotation `video=HDMI-A-1:rotate=90` is active
@@ -54,12 +54,8 @@ Rotation values: `rotate=90` is clockwise, `rotate=270` counter-clockwise; for f
 
 Installed with `sudo apt install mpv`.
 
-`~/.config/mpv/mpv.conf` **does not exist** on the Pi (2026-12-22). Intended contents:
-
-```
-panscan=1
-video-rotate=270
-```
+`~/.config/mpv/mpv.conf` **does not exist** on the Pi (2026-12-22). It isn't needed: `tv.sh` sets
+everything, and the old `panscan=1` / `video-rotate=270` would turn prepared videos sideways.
 
 **Unconfirmed** additions from the audio conversation:
 
@@ -68,32 +64,26 @@ ao=alsa
 audio-device=alsa/default
 ```
 
-- `panscan=1` crops the sides so the video fills the portrait screen with no black bars
-  (user's explicit preference).
-- `video-rotate=270` pairs with the KMS rotation above. If the rotation setup changes, retest.
-- **Hardware decoding must be asked for** (`--profile=fast --hwdec=v4l2m2m-copy`, set in `tv.sh`).
-  Measured on the Pi 2026-12-22, about 9 s per run after start-up:
+- **Playback method** (set in `tv.sh`): `--profile=fast --hwdec=v4l2m2m --drm-draw-plane=overlay
+  --drm-drmprime-video-plane=primary`, with videos already cropped and turned by
+  `tools/cabletv.py crop`. The user confirmed the picture on the TV, **but the Pi has restarted by itself in this mode
+  (HANDOFF Blocker 3)**. Measured 2026-12-22 in runs
+  of about 10 s:
 
-  | Video | Options | Dropped frames | CPU | In sync |
-  |---|---|---|---|---|
-  | 540x360, 24 fps | `profile=fast`, software | 132 | 98% | no, 2 s behind |
-  | 540x360, 24 fps | `+ hwdec=v4l2m2m-copy` | 0 | 65% | yes |
-  | 540x720, 30 fps (the cropped size) | `+ hwdec=v4l2m2m-copy` | 0 | 88% | yes |
-  | 540x720, already turned 90° | `hwdec=v4l2m2m`, no `--video-rotate` | 0 | 44% | yes |
+  | Video | Method | Dropped frames | CPU |
+  |---|---|---|---|
+  | 540x360, 24 fps | software decoding | 132, out of sync | 98% |
+  | 540x720, 30 fps | `v4l2m2m-copy`, mpv rotates | 0 | 88% |
+  | 768x1024, 30 fps | `v4l2m2m-copy`, mpv rotates | about 1 in 4 | 96% |
+  | 768x1024, 30 fps, already turned | **the method above** | 0 | 45% |
+  | same, with a banner on top | the method above | 0 | 51% |
 
-  Plain `hwdec=v4l2m2m` with `--video-rotate` logs overlay errors and probably shows no picture.
-  Saving videos already turned would halve the load, if Stage 2's banner or 60 fps videos need the
-  room; how that looks on the screen hasn't been checked.
+  - Without the two `--drm-` options the video vanishes after one frame, **while mpv still reports
+    no dropped frames**. Don't trust mpv's counters alone: check the screen, or that both DRM
+    planes have a framebuffer.
+  - 24 fps looks less fluid than 30 on this 60 Hz screen (user, by eye): frames can't be spaced
+    evenly. Prefer 30 fps sources.
 - mpv takes about 10 s from launch to a moving picture.
-
-Channel-engine launch flags (confirmed working in testing):
-
-```bash
-mpv --panscan=1 --video-rotate=270 \
-  --input-ipc-server=/tmp/mpv.sock \
-  --really-quiet --no-terminal --fs --loop-playlist \
-  <files>
-```
 
 ## 5. Audio (HDMI → monitor aux jack) — unconfirmed
 
@@ -229,7 +219,7 @@ yt-dlp -f "best[height<=480]" -o - "URL" | mpv -
 
 # Play
 mpv video.mp4                                     # with mpv.conf in place
-mpv --panscan=1 --video-rotate=270 video.mp4      # without it
+~/bin/tv.sh ~/videos/channels/01_lofi             # a channel, on the TV
 
 # Copy from a dev machine
 scp video.mp4 ironhide@192.168.1.151:~/
