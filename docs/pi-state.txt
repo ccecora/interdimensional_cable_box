@@ -1,0 +1,81 @@
+# Pi state captured 2026-12-22 over SSH with the docs/pi-setup.md section 9 command.
+# Empty sections mean the file or item does not exist. MAC address masked.
+== os ==
+PRETTY_NAME="Raspbian GNU/Linux 13 (trixie)"
+NAME="Raspbian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+Linux Ironhide 6.12.75+rpt-rpi-v6 #1 Raspbian 1:6.12.75-1+rpt1 (2026-03-11) armv6l GNU/Linux
+== cmdline ==
+coherent_pool=1M 8250.nr_uarts=1 snd_bcm2835.enable_headphones=0 cgroup_disable=memory snd_bcm2835.enable_hdmi=1 snd_bcm2835.enable_hdmi=0  smsc95xx.macaddr=[MAC] vc_mem.mem_base=0x1ec00000 vc_mem.mem_size=0x20000000  console=ttyS0,115200 console=tty1 root=PARTUUID=c1a118d8-02 rootfstype=ext4 fsck.repair=yes rootwait ds=nocloud;i=rpi-imager-1777926702194 cfg80211.ieee80211_regdom=US fbcon=rotate:3
+== config.txt (non-comment) ==
+dtparam=audio=on
+camera_auto_detect=1
+display_auto_detect=1
+auto_initramfs=1
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+disable_fw_kms_setup=1
+disable_overscan=1
+arm_boost=1
+[cm4]
+otg_mode=1
+[cm5]
+dtoverlay=dwc2,dr_mode=host
+[all]
+enable_uart=1
+video=HDMI-A-1:rotate=90
+== display modes ==
+1024x768
+1024x768
+1024x768
+800x600
+800x600
+800x600
+800x600
+720x576
+720x576
+720x576
+720x576i
+720x576i
+720x480
+720x480
+720x480
+720x480
+720x480
+720x480i
+720x480i
+720x480i
+720x480i
+640x480
+640x480
+640x480
+640x480
+640x480
+720x400
+== mpv.conf ==
+== asound.conf ==
+== audio devices ==
+**** List of PLAYBACK Hardware Devices ****
+card 0: vc4hdmi [vc4-hdmi], device 0: MAI PCM i2s-hifi-0 [MAI PCM i2s-hifi-0]
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+== videos ==
+/home/ironhide/videos
+/home/ironhide/videos/raw
+/home/ironhide/videos/channels
+/home/ironhide/videos/channels/6_sets_in_japanese_locations
+== deployed tv.sh ==
+== services ==
+== rc files ==
+-rw-r--r-- 1 ironhide ironhide 3523 Apr 20  2026 /home/ironhide/.bashrc
+-rw-r--r-- 1 ironhide ironhide  807 Apr 20  2026 /home/ironhide/.profile
+== bin ==
+== tools ==
+/usr/bin/mpv
+/usr/local/bin/yt-dlp
+/usr/bin/ffprobe
+/usr/bin/python3
+2026.03.17
+mpv v0.40.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
+== fonts ==

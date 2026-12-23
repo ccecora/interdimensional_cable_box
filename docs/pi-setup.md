@@ -1,6 +1,7 @@
 # Pi setup not captured in the repo
 
 Everything here was configured by hand over SSH and lives only on the Pi's SD card.
+The real state on 2026-12-22 is in [pi-state.txt](pi-state.txt); it wins where this file disagrees.
 Items marked **unconfirmed** were suggested in a conversation but never confirmed as
 applied. Run the commands in [§9](#9-capture-the-real-state-of-the-pi) and commit the
 output so the repo stops depending on memory.
@@ -13,9 +14,8 @@ output so the repo stops depending on memory.
 | Shell | **bash**. Aliases and the TTY1 autolaunch go in `~/.bashrc` (Pi OS's `~/.profile` sources it for login shells) |
 | User | `ironhide` (not the old default `pi`; SSH failed until the real username was used) |
 | IP | `192.168.1.151` on the home LAN. Not known to be a DHCP reservation; set one on the router so scripts can rely on it |
-| SSH | `ssh ironhide@192.168.1.151` (password set in Imager). `ironhide@raspberrypi.local` won't work because the hostname isn't `raspberrypi` |
-| Password reset | **Currently locked out.** Follow HANDOFF Blocker 1: key login, then an `init=/bin/sh` reset, and reflash only as a last resort. `userconf.txt` most likely only works on a fresh image's first boot |
-| Remote desktop | Not available. Raspberry Pi Connect needs a 64-bit OS with Wayland (Pi 4/5/400 class) |
+| SSH | `ssh ironhide@192.168.1.151`. Key login works from the MacBook (2026-12-22). `ironhide.local` did not resolve from it. `ironhide@raspberrypi.local` won't work because the hostname isn't `raspberrypi` |
+| Remote desktop | Not available. Raspberry Pi Connect screen sharing needs a 64-bit OS with Wayland (Pi 4/5/400 class) |
 
 ## 2. OS image
 
@@ -38,7 +38,11 @@ The panel is mounted vertically. History of what was tried:
 | `fbcon=rotate:3` (270°) | appended to the single line in `/boot/firmware/cmdline.txt` | Suggested to rotate the text console; **result unconfirmed** |
 | `video=HDMI-A-1:rotate=90` | reported later as "already specified in my boot config" | **Active**: OSD testing showed mpv's output being rotated after rendering |
 
-**Believed current state:** KMS scanout rotation `video=HDMI-A-1:rotate=90` is active
+**Checked 2026-12-22:** `video=HDMI-A-1:rotate=90` is only in `config.txt` and is not in
+`/proc/cmdline`, so KMS rotation is probably **not** active; `fbcon=rotate:3` is in
+`cmdline.txt`. Not yet confirmed on the screen.
+
+**Earlier belief (likely wrong):** KMS scanout rotation `video=HDMI-A-1:rotate=90` is active
 (most likely in `cmdline.txt`, despite the design doc saying `config.txt`), and mpv adds
 `--video-rotate=270`. That combination was confirmed by eye to show video correctly. Verify
 with `cat /proc/cmdline` and `grep -n rotate /boot/firmware/config.txt`.
@@ -50,7 +54,7 @@ Rotation values: `rotate=90` is clockwise, `rotate=270` counter-clockwise; for f
 
 Installed with `sudo apt install mpv`.
 
-`~/.config/mpv/mpv.conf` (believed contents):
+`~/.config/mpv/mpv.conf` **does not exist** on the Pi (2026-12-22). Intended contents:
 
 ```
 panscan=1
@@ -80,6 +84,9 @@ mpv --panscan=1 --video-rotate=270 \
 ```
 
 ## 5. Audio (HDMI → monitor aux jack) — unconfirmed
+
+Checked 2026-12-22: HDMI audio is card 0, device 0 (`vc4hdmi`). `hdmi_drive` is not set and
+`/etc/asound.conf` doesn't exist. Sound itself wasn't tested.
 
 Steps suggested, not confirmed as applied:
 
@@ -114,7 +121,7 @@ Steps suggested, not confirmed as applied:
   are copied from a dev machine with `scp`; the repo's local copies under
   `videos/channels/` are gitignored.
 - Early tests used files such as `videos/raw/french_house_to_whimsically_vibe_to_720.mp4`.
-- Whether the repo's `bin/tv.sh` is deployed to `~/bin/tv.sh` is unconfirmed
+- The repo's `bin/tv.sh` is **not** deployed: `~/bin` doesn't exist (2026-12-22)
   (README: `scp bin/tv.sh pi:~/bin/tv.sh`).
 - Optional USB storage: `lsblk`, then `sudo mkdir -p /mnt/usb && sudo mount /dev/sda1 /mnt/usb`.
   Needs an OTG hub if anything else uses the single USB data port.

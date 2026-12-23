@@ -8,8 +8,8 @@
 > **Keep this file current.** Every change to the project updates the status here (§3–§6)
 > and adds an entry at the top of §9, in the same commit as the work.
 >
-> **Two blockers come first** (see [Blockers](#blockers)): the Pi's password is unknown, and
-> the dev tooling has only ever run on the original MacBook.
+> **One blocker is open** (see [Blockers](#blockers)): the dev tooling isn't fully
+> cross-platform yet. Pi access was restored on 2026-12-22.
 
 ## 1. What this project is
 
@@ -56,61 +56,34 @@ its own copy.
 
 ## Blockers
 
-### Blocker 1: the Pi's password is unknown (as of 2026-12-22)
+### Blocker 1: Pi access (RESOLVED 2026-12-22)
 
-The `ironhide` password set in Raspberry Pi Imager is not recorded anywhere (correctly: it
-must never go in the repo), and the user no longer knows it. Until access is restored,
-nothing on the Pi can be checked or changed: the state capture (§6 step 1), renaming
-`6_sets_in_japanese_locations` to `05_sets_in_japanese_locations` there, copying videos, and
-every stage from 2 on.
+SSH key login and `sudo` both work again, and nothing was reflashed. Access notes are kept
+outside Git, on the original MacBook. Never put passwords or access details in this repo.
 
-Options, least destructive first:
-
-1. **Check for existing key access.** If any computer already has an SSH key on the Pi,
-   this succeeds without a password:
-   `ssh -o PasswordAuthentication=no ironhide@192.168.1.151 true`
-   - Windows PC `jazz` (2026-12-22): no SSH key there, and the Pi was **unreachable**: no
-     answer to ping or on port 22 at `192.168.1.151` from the same subnet, and
-     `ironhide.local` didn't resolve. First check that it's powered on, and look for its
-     current address in the router's device list.
-   - Original MacBook: not tried yet.
-2. **Reset the password without reflashing** (recommended; keeps everything on the card,
-   including any videos that only exist on the Pi). Needs a USB keyboard on the Pi's OTG
-   port and the screen (the console may appear rotated).
-   - Put the SD card in a computer. The boot partition (`bootfs`) is FAT, so it opens
-     normally. Back up `cmdline.txt`, then add ` init=/bin/sh` to the end of its single line.
-   - Boot the Pi. At the root shell: `mount -o remount,rw /`, then `passwd ironhide`, then
-     `sync`.
-   - Put the card back in the computer, restore the original `cmdline.txt`, and boot
-     normally.
-   - Don't rely on `userconf.txt`: it is most likely only applied on a fresh image's first
-     boot.
-3. **Reset the OS (reflash).** Wipes the card. Anything only on the Pi is lost: its videos
-   (a Mac or Windows PC can't read the Pi's ext4 root partition without extra tools; the four
-   videos in `docs/channels.md` also exist on the original MacBook) and all hand
-   configuration. `bin/tv.sh` is in the repo and the configuration is documented in
-   `docs/pi-setup.md`.
-   - In Imager, set hostname `Ironhide`, user `ironhide`, Wi-Fi, and SSH with **public-key
-     authentication** (paste the dev machine's public key) so a password is never needed.
-     Store the password in a password manager anyway.
-   - Afterwards, clear the old host key on each dev machine: `ssh-keygen -R 192.168.1.151`.
-     Check the IP didn't change.
-   - Redo the setup in this order, recording the real values as you go:
-     1. Boot rotation: `video=HDMI-A-1:rotate=90` in `/boot/firmware/cmdline.txt` (settles
-        §3 conflict 1). Keep `dtoverlay=vc4-kms-v3d` in `config.txt`.
-     2. `sudo apt update && sudo apt full-upgrade`
-     3. `sudo apt install mpv ffmpeg python3-pip fonts-terminus`
-     4. yt-dlp from pip, not apt: `sudo pip3 install yt-dlp --break-system-packages`
-     5. `~/.config/mpv/mpv.conf` with `panscan=1` and `video-rotate=270`
-     6. Check HDMI audio with `aplay -l` (see `docs/pi-setup.md` §5)
-     7. `mkdir -p ~/bin ~/videos/channels`; copy `bin/tv.sh` and the channel folders over
-        with `scp`
-     8. Run the state capture in `docs/pi-setup.md` §9 and commit its output
-   - Suggestion: capture these steps as a script in the repo (e.g. `bin/pi-bootstrap.sh`)
-     so a future reset is one command.
-
-Whatever option is used, set up key login afterwards
-(`ssh-copy-id ironhide@192.168.1.151`) so this can't block the project again.
+**If the card ever has to be reflashed:** this wipes the card. Anything only on the Pi is lost: its videos
+(a Mac or Windows PC can't read the Pi's ext4 root partition without extra tools; the four
+videos in `docs/channels.md` also exist on the original MacBook) and all hand
+configuration. `bin/tv.sh` is in the repo and the configuration is documented in
+`docs/pi-setup.md`.
+- In Imager, set hostname `Ironhide`, user `ironhide`, Wi-Fi, and SSH with **public-key
+  authentication** (paste the dev machine's public key) so a password is never needed.
+  Store the password in a password manager anyway.
+- Afterwards, clear the old host key on each dev machine: `ssh-keygen -R 192.168.1.151`.
+  Check the IP didn't change.
+- Redo the setup in this order, recording the real values as you go:
+  1. Boot rotation: `video=HDMI-A-1:rotate=90` in `/boot/firmware/cmdline.txt` (settles
+     §3 conflict 1). Keep `dtoverlay=vc4-kms-v3d` in `config.txt`.
+  2. `sudo apt update && sudo apt full-upgrade`
+  3. `sudo apt install mpv ffmpeg python3-pip fonts-terminus`
+  4. yt-dlp from pip, not apt: `sudo pip3 install yt-dlp --break-system-packages`
+  5. `~/.config/mpv/mpv.conf` with `panscan=1` and `video-rotate=270`
+  6. Check HDMI audio with `aplay -l` (see `docs/pi-setup.md` §5)
+  7. `mkdir -p ~/bin ~/videos/channels`; copy `bin/tv.sh` and the channel folders over
+     with `scp`
+  8. Run the state capture in `docs/pi-setup.md` §9 and commit its output
+- Suggestion: capture these steps as a script in the repo (e.g. `bin/pi-bootstrap.sh`)
+  so a future reset is one command.
 
 ### Blocker 2: the dev tooling has only run on the original MacBook (as of 2026-12-22)
 
@@ -124,9 +97,9 @@ is only about the computer that downloads, crops, validates and copies videos. S
 
 | # | Conflict | Evidence | How to settle |
 |---|---|---|---|
-| 1 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | `cat /proc/cmdline` once Pi access is back (Blocker 1); then correct the README and design doc |
-| 2 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | `cat /sys/class/drm/card*-HDMI-A-1/modes` (1024x768 is a common panel mode; "728" may be a typo) |
-| 3 | **Download quality** | **Fixed 2026-12-22** in `tools/cabletv.py`: a test video came out 1280x720 H.264, where the old setting picked 640x360 | Check smooth playback on the Pi once access is back |
+| 1 | **Where the screen rotation lives** | Design doc and README: `video=HDMI-A-1:rotate=90` in `/boot/config.txt`. But `video=` is a kernel command-line option (only works in `/boot/firmware/cmdline.txt`), and on Trixie the boot files are under `/boot/firmware/`. A first attempt in `config.txt` did nothing; OSD testing later proved a KMS rotation **is** active | **Checked 2026-12-22:** `video=` is only in `config.txt` and is absent from `/proc/cmdline`, so it is probably doing nothing. mpv's `--video-rotate=270` turns only the video, not the OSD, which would explain the sideways OSD without any KMS rotation. Confirm on the screen, then correct the README and design doc with the user |
+| 2 | **Display resolution** | Project notes, README, design doc: 1024x728. User in setup chat: 1080x728. OSD positioning was tuned against 728x1024 | **Checked 2026-12-22:** the first mode listed is **1024x768** and no mode has 728 or 1080. Confirm with the user, then correct the README and design doc |
+| 3 | **Download quality** | **Fixed 2026-12-22** in `tools/cabletv.py`: a test video came out 1280x720 H.264, where the old setting picked 640x360 | Check smooth playback on the Pi |
 | 4 | **SSH target** | README uses `ssh pi` (presumably a `~/.ssh/config` alias); the skill hard-codes `ironhide@192.168.1.151` | Prefer `ironhide@192.168.1.151`, or one configurable host (part of §6 step 0b) |
 
 Resolved by the repo's design doc (no longer open): the folder is `~/videos/channels/`;
@@ -145,7 +118,7 @@ content track are collected from the other conversations; their order is a propo
 
 | Stage | Scope | Status |
 |---|---|---|
-| 0. Base system | Pi OS Lite, SSH, rotated display, mpv, HDMI audio | **Blocked**: Pi password unknown (Blocker 1); a reflash would mean redoing it |
+| 0. Base system | Pi OS Lite, SSH, rotated display, mpv, HDMI audio | Access restored 2026-12-22 (SSH key and `sudo`). `mpv.conf` and `asound.conf` don't exist on the Pi; HDMI audio device is present but untested |
 | Dev environment | Download/crop/validate tooling that runs on Mac, Windows and Linux | **In progress**: `doctor`, `download` and `validate` work on the Windows PC; `crop`, `push` and `log` not built; not yet run on macOS or Linux (Blocker 2) |
 | 1. Channel playlist loop | `tv.sh` plays one channel folder with `--loop-playlist` | **Done**, committed |
 | — Todo before Stage 2 | Placeholder `videos/channels/01_lofi/` etc. with `.gitkeep`; README usage for TTY1 vs SSH | **Not done** |
@@ -160,9 +133,11 @@ content track are collected from the other conversations; their order is a propo
 
 - **Pi:** Raspberry Pi OS Lite 32-bit, Debian 13 Trixie, headless, SSH as
   `ironhide@192.168.1.151` (hostname `Ironhide`). Details: [docs/pi-setup.md](docs/pi-setup.md).
-  **Access is currently blocked:** the password is unknown (Blocker 1).
-- **Playback:** mpv with `panscan=1` and `video-rotate=270` (in `~/.config/mpv/mpv.conf`
-  and in `tv.sh`); KMS rotation `rotate=90` active.
+  SSH key login works from the MacBook, and `sudo` works with a new password (2026-12-22).
+- **Pi state captured** 2026-12-22: [docs/pi-state.txt](docs/pi-state.txt).
+- **Playback:** mpv with `panscan=1` and `video-rotate=270` in `tv.sh`.
+  `~/.config/mpv/mpv.conf` does not exist on the Pi, and the KMS rotation is probably not
+  active (§3 conflict 1).
 - **yt-dlp:** current version from pip in `/usr/local/bin` on the Pi (the apt one was too old).
 - **Stage 1** committed (`bin/tv.sh`).
 - **OSD research:** a working recipe for readable text on the rotated screen
@@ -179,14 +154,13 @@ content track are collected from the other conversations; their order is a propo
   docs.
 
 Not done or unconfirmed: Stages 2–6, power-button software, LED control, console autologin,
-whether the front panel is physically wired, whether the HDMI audio steps were applied,
-whether `bin/tv.sh` in the repo matches `~/bin/tv.sh` on the Pi, and whether the dev
-tooling works on any computer other than the original MacBook.
+whether the front panel is physically wired, and whether the dev
+tooling works on any computer other than the original MacBook. Known not done: `tv.sh` is not
+on the Pi (there is no `~/bin`), and `/etc/asound.conf` was never created.
 
 ## 6. Next steps
 
-0. **Regain access to the Pi.** See Blocker 1; every Pi-side step depends on it. Try key
-   access first, then the password reset; reflash only if those fail or the user chooses to.
+0. **Regain access to the Pi.** **Done 2026-12-22**; see Blocker 1.
 
 0b. **Make the dev environment work on any computer (Mac, Windows or Linux).** Added
    2026-12-22; can run in parallel with step 0. Start by checking what this computer is (OS,
@@ -225,8 +199,8 @@ tooling works on any computer other than the original MacBook.
      last part once Pi access is back).
 
 1. **Capture the Pi's real state** with the command in
-   [docs/pi-setup.md §9](docs/pi-setup.md#9-capture-the-real-state-of-the-pi), commit the
-   output, and settle conflicts 1, 2 and 4 in §3. Needs step 0.
+   [docs/pi-setup.md §9](docs/pi-setup.md#9-capture-the-real-state-of-the-pi). **Captured
+   2026-12-22** in `docs/pi-state.txt`. Left: settle conflicts 1, 2 and 4 in §3 with the user.
 
 2. **Finish "Todo before Stage 2".** For the placeholder folders: `.gitignore` has
    `videos/`, and Git can't re-include files inside an ignored directory. Change it to
@@ -341,6 +315,7 @@ tooling works on any computer other than the original MacBook.
 | [docs/design/pi-panel-circuit.html](docs/design/pi-panel-circuit.html) | Front panel wiring diagram, verbatim (open in a browser) |
 | [docs/hardware.md](docs/hardware.md) | Parts, GPIO pin table, a pin correction, risks, power-button design |
 | [docs/pi-setup.md](docs/pi-setup.md) | Everything configured on the Pi that isn't in the repo; dev machines; state capture |
+| [docs/pi-state.txt](docs/pi-state.txt) | What was really on the Pi on 2026-12-22 |
 | [docs/decisions-and-fixes.md](docs/decisions-and-fixes.md) | Decisions with reasons; problems hit and how they were fixed |
 | [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md) | The yt-download skill as last edited |
 | [docs/channels.md](docs/channels.md) | Channel lineup, ideas, and every downloaded video with its source URL |
@@ -354,10 +329,11 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-22 | "Restore SSH access to the Pi and capture its state…" | Restored SSH key login and `sudo` without reflashing. Captured `docs/pi-state.txt`: panel is 1024x768, `video=` is not on the kernel command line, no `mpv.conf`, `asound.conf` or `~/bin/tv.sh`. Filled "On Pi" in `docs/channels.md` | §3 conflicts 1 and 2; rename the channel 5 folder and copy `tv.sh` to the Pi |
 | 2026-12-22 | "Add cross-platform cabletv tool…" | New `tools/cabletv.py` (`doctor`, `download`, `validate`) with tests and `requirements.txt`. Fixed download quality (360p → 720p H.264 on a test video). Skill and docs now use the tool | `crop`, `push`, `log`; run it on the MacBook; playback check on the Pi; sync installed skill copies |
 | 2026-12-22 | "Add cross-platform cabletv tool…" | Recorded the Windows PC's tools in `docs/pi-setup.md` §8; added `.gitattributes` (`tv.sh` had been checked out with CRLF there, which breaks it on the Pi); tried the Pi from there: unreachable, no key; corrected the password-reset row in `docs/pi-setup.md` §1 | Find the Pi on the network; try key login from the MacBook; — |
 | 2026-12-22 | "Record Pi password blocker and cross-platform dev environment…" | Noted that the project has never run on the current dev computer; added Blocker 2, §6 step 0b (make the dev tooling cross-platform, with options to weigh) and a Dev environment roadmap row | Choose the approach for cross-platform dev tooling |
-| 2026-12-22 | "Record Pi password blocker and cross-platform dev environment…" | Recorded that the Pi's password is unknown (Blocker 1): recovery options (key check, `init=/bin/sh` password reset, reflash with public-key SSH) and a reflash checklist; §6 step 0; Base system marked blocked | Regain Pi access; decide between password reset and reflash |
+| 2026-12-22 | "Record Pi password blocker and cross-platform dev environment…" | Recorded that the Pi's password is unknown (Blocker 1): recovery options and a reflash checklist; §6 step 0; Base system marked blocked | Regain Pi access; decide between password reset and reflash |
 | 2026-12-17 | "Confirm channel types…" | User confirmed types: Japan sets = music, DDR = game, Star Wars = movie, Young Money = music (other suggested types stand) | No type yet for `0_short_clips` and early YouTube |
 | 2026-12-17 | "Confirm specificity for all channels…" | User confirmed specificity for every channel and idea: `0_short_clips` broad, Japanese city pop specific, all other suggestions as listed | Channel types (since confirmed, see above) |
 | 2026-12-17 | "Track channel specificity instead of tone; make the Japan sets channel 05…" | `docs/channels.md`: dropped the Tone column (too blurry to track) for **Specificity** (broad / specific / niche). Renamed local folder `6_sets_in_japanese_locations` → `05_sets_in_japanese_locations`, replacing the "05 Japan" idea; `0_short_clips` stays channel 0 | Rename the folder on the Pi too, if it's there; confirm suggested types |

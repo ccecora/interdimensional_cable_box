@@ -65,7 +65,7 @@ Channels with no type yet, which may call for a new type later:
 | 5 | `05_sets_in_japanese_locations` | collecting | music | niche | DJ / music sets filmed at locations in Japan (inferred; confirm) | 1 |
 
 Channel 5 was `6_sets_in_japanese_locations` until 2026-12-17; it replaced the "05 Japan"
-idea. If the Pi still has the old folder name, rename it there too:
+idea. The Pi still has the old folder name (2026-12-22); rename it there too:
 `mv ~/videos/channels/6_sets_in_japanese_locations ~/videos/channels/05_sets_in_japanese_locations`.
 
 ## Ideas
@@ -100,21 +100,23 @@ Channel 05 is taken by the existing Japan sets channel (see Lineup). Folder name
 
 | File | Source | Duration | Res | Crop X | Original | On Pi | Added |
 |---|---|---|---|---|---|---|---|
-| `here_lies_squidwards_hopes_and_dreams.mp4` | unknown (before tracking) | 0:16 | 500x360 | — | — | ? | 2026-05-17 |
-| `in_the_pool.mp4` | unknown (before tracking) | 0:21 | 640x360 | — | — | ? | 2026-05-17 |
-| `time_to_duel.mp4` | unknown (before tracking) | 0:05 | 640x360 | — | — | ? | 2026-05-17 |
+| `here_lies_squidwards_hopes_and_dreams.mp4` | unknown (before tracking) | 0:16 | 500x360 | — | — | no | 2026-05-17 |
+| `in_the_pool.mp4` | unknown (before tracking) | 0:21 | 640x360 | — | — | no | 2026-05-17 |
+| `time_to_duel.mp4` | unknown (before tracking) | 0:05 | 640x360 | — | — | no | 2026-05-17 |
 
 ### 5 · `05_sets_in_japanese_locations`
 
 | File | Source | Duration | Res | Crop X | Original | On Pi | Added |
 |---|---|---|---|---|---|---|---|
-| `morning mix at a Japanese tofu store.mp4` | unknown (before tracking) | 46:23 | 540x360 | — | — | ? | 2026-05-28 |
+| `morning mix at a Japanese tofu store.mp4` | unknown (before tracking) | 46:23 | 540x360 | — | — | yes | 2026-05-28 |
 
 ## Notes
 
 - **Everything downloaded so far is 360p.** It was fetched with the old
   `best[height<=720]` setting, which picks YouTube's low-quality streams. Re-download these
   with `tools/cabletv.py download`, which fixes this; that needs their source URLs.
-- **"On Pi" is unchecked.** The Pi's `~/videos/channels/` may hold different files. Fill the
-  column from the state capture in `docs/pi-setup.md` §9 (it lists the Pi's channel folders).
+- **"On Pi" checked 2026-12-22** by file name and size. Channel 5's folder there is still
+  `6_sets_in_japanese_locations`. The Pi also has one video outside any channel, source
+  unknown: `~/videos/raw/french_house_to_whimsically_vibe_to_720.mp4`, plus a file of the same
+  size at `~/videos/french_house_to_whimsically_vibe_to[MISFORMATTED].mp4`.
 - Recorded 2026-12-17 from the original MacBook's `videos/channels/` with `ffprobe`.
