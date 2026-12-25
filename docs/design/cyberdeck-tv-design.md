@@ -59,7 +59,7 @@ The overlay must fire on **every channel entry** — both initial startup and ch
 
 Add the named control pipe, `tv-remote.sh`, the local keyboard reader (`--input k`, default), the channel list scan, and `~/.tv_state.json` persistence. Position must be saved via IPC `get_property` (`time-pos`, `playlist-pos`) before mpv is killed.
 
-**Keymap (local keyboard):**
+**Keymap (local keyboard and IR remote):**
 
 | Key | Command |
 |-----|---------|
@@ -67,14 +67,20 @@ Add the named control pipe, `tv-remote.sh`, the local keyboard reader (`--input 
 | `←` (Left arrow) | `prev` (channel down) |
 | `Space` | `pause` (toggle pause/play) |
 | `Esc` | `quit` |
+| Remote CH+ (`KEY_CHANNELUP`) | `next` |
+| Remote CH− (`KEY_CHANNELDOWN`) | `prev` |
+| Remote OK or Play/Pause (`KEY_OK`, `KEY_ENTER`, `KEY_PLAYPAUSE`) | `pause` |
 
 `pause` is a new command on the bus — main loop forwards it to mpv via IPC (`cycle pause`) without killing mpv or changing channel.
+
+The local input reader opens every input device that reports these keys (the keyboard and the `gpio_ir_recv` IR device), not only the keyboard. Remote hardware and setup: `docs/hardware.md` and `docs/pi-setup.md` §11.
 
 - **Files:** `~/bin/tv-remote.sh`, local keyboard reader (likely `~/bin/tv-input.py`), `~/bin/tv.sh` (full main loop + state persistence + `--input` flag + child-process spawn)
 - **Success criteria:**
   - Right/Left arrows on the local keyboard advance/reverse channels; Space toggles pause; Esc quits
   - `ssh pi 'tv-remote.sh next'` also advances; `prev`, `pause`, and `quit` work the same way (peer to local input)
   - Local keyboard and SSH peer can both be exercised in the same session without conflict
+  - CH+/CH− on the IR remote change channel and OK pauses, alongside the keyboard and SSH
   - Overlay flashes the new channel name on each switch (reuses Stage 2 overlay function)
   - Switching away from a channel and back resumes on the same video, within 1 second of where playback left off
   - `~/.tv_state.json` reflects current channel, video index, and timestamp after each switch
@@ -369,6 +375,9 @@ alias tvq='~/bin/tv-remote.sh quit'
 1. When all videos in a channel have fully cycled through, reshuffle or replay in same order?
 2. OSD banner duration — 3 seconds good? (validated in Stage 2)
 3. Full ASS-styled OSD string (font/color/border) — confirm rendering on hardware (validated in Stage 2)
+4. Should a remote button quit the TV (e.g. Exit/Back → `quit`), given an accidental press would stop playback? (Stage 3)
+5. Should number buttons on the remote jump straight to a channel number? (Stage 3)
+6. Does the reader read the IR remote under the existing `--input k`, or get its own value (e.g. `--input r`)? (Stage 3)
 
 ---
 

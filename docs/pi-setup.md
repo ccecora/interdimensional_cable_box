@@ -228,3 +228,25 @@ scp video.mp4 ironhide@192.168.1.151:~/
 ffprobe -v error -show_entries stream=codec_name,width,height,duration -of default=noprint_wrappers=1 video.mp4
 yt-dlp --list-formats "URL"
 ```
+
+## 11. IR remote
+
+Planned 2026-12-24; nothing is bought, wired or installed yet. Parts and wiring:
+[hardware.md](hardware.md#ir-remote-receiver-planned-2026-12-24).
+
+1. **With the user's OK**, add `dtoverlay=gpio-ir,gpio_pin=27` to `/boot/firmware/config.txt` and
+   reboot (CLAUDE.md: ask before boot-config changes).
+2. `sudo apt install ir-keytable evtest python3-evdev`
+3. `ir-keytable` should list a receiver using the `gpio_ir_recv` driver.
+4. Set the remote to a TV brand code from its manual: try Samsung first, then another brand if
+   nothing decodes. Run `sudo ir-keytable -p all -t`, press each button, and note the protocol and
+   scancode it prints.
+5. Fill in [tools/pi/rc_keymaps/cabletv.toml](../tools/pi/rc_keymaps/cabletv.toml) with that protocol
+   and those scancodes. Copy it to `/etc/rc_keymaps/cabletv.toml` and load it with
+   `sudo ir-keytable -c -w /etc/rc_keymaps/cabletv.toml`. To load it on every boot, add
+   `gpio_ir_recv * /etc/rc_keymaps/cabletv.toml` to `/etc/rc_maps.cfg` (check the line format
+   against the comments in that file).
+6. Run `evtest` on the IR device and confirm CH+ gives `KEY_CHANNELUP`, CH− gives
+   `KEY_CHANNELDOWN`, and so on.
+7. Record the brand code used and how to set it on the remote, so a replacement remote can be set
+   up the same way.

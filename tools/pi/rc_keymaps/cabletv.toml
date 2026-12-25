@@ -1,0 +1,10 @@
+# IR keymap for the Acoyer SRP9232D universal remote on GPIO27.
+# Fill in from `sudo ir-keytable -p all -t` (docs/pi-setup.md, IR remote section).
+[[protocols]]
+name = "cabletv"
+protocol = "nec"   # replace with the protocol ir-keytable reports; add variant = "..." if it reports one
+[protocols.scancodes]
+# 0x0000 = "KEY_CHANNELUP"
+# 0x0000 = "KEY_CHANNELDOWN"
+# 0x0000 = "KEY_PLAYPAUSE"   # OK or play/pause button
+# 0x0000 = "KEY_EXIT"        # exit / back

@@ -19,6 +19,7 @@
 | **State keyed by directory name**, with cached `number` and `name` | Renumbering a channel keeps its position | Keyed by index |
 | **Build in stages on the real hardware**; each stage passes its criteria before the next; extend `tv.sh`, never rewrite | No throwaway prototypes | Build everything at once (an early chat draft did this and was dropped) |
 | **Local input is primary** (arrow keys, Space, Esc via an evdev reader spawned with `--input k`; USB controller later as `--input c`); SSH is a peer on the same FIFO | The box is used in front of the screen; SSH stays for development | SSH-only control |
+| **TV remote: infrared universal remote (Acoyer SRP9232D) read by a GPIO27 IR receiver** | Classic channel up/down buttons; keeps the only USB data port free; the receiver fits the front panel; any IR remote can replace it | Bluetooth remotes (few have channel buttons, unreliable pairing reports), Samsung Bluetooth Smart Remote (doesn't pair with Linux), Flirc USB receiver (uses the USB port) |
 | **Boot always starts on channel index 0** | Predictable power-on, like a TV's default channel | Resume last channel |
 | **Channel up/down mid-playback, resume per channel** | User wants TV-like surfing and to return to the exact spot | Finish video first; restart video; forget position |
 | **Forward and backward cycling** | Like a TV remote's up/down | Forward only; random |

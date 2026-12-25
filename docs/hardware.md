@@ -12,6 +12,8 @@
 | Pi case | Has GPIO labels printed on it: [images/pi-case-gpio-labels.jpg](images/pi-case-gpio-labels.jpg) |
 | Front panel leads | Separate plugs for POWER SW, RESET SW, H.D.D LED, POWER LED+, POWER LED−: [images/front-panel-connectors.jpg](images/front-panel-connectors.jpg) |
 | Extra parts | 2 × 330 Ω resistors for the LEDs; jumper wires; a soldered wire or header for reset |
+| IR receiver | A 38 kHz IR receiver rated for 3.3 V, e.g. Vishay TSOP38238 (2.5–5.5 V). Must run from 3.3 V so its output is safe for GPIO |
+| TV remote | Acoyer universal TV remote, SRP9232D (infrared, 2 × AAA, set up by brand code), with the classic channel up/down buttons. Amazon ASIN B0D6GFNFJY ([listing](https://a.co/d/066zszDS)) |
 
 ## Wiring plan
 
@@ -46,6 +48,25 @@ corruption; it's only for a hung system.
 
 Unknown. Nothing in the conversations confirms the front panel was physically connected.
 Check with the user before writing software that assumes it.
+
+## IR remote receiver (planned 2026-12-24)
+
+| Receiver pin | Pi connection | Physical pin |
+|---|---|---|
+| OUT (signal) | GPIO27 | **13** |
+| GND | GND | **9** |
+| VS / VCC | 3V3 | **17** |
+
+- Check the receiver's datasheet for its pin order before wiring (TSOP38238, facing the dome:
+  OUT, GND, VS). Pin orders differ between parts and modules.
+- **Never power it from 5 V**: its output would then put 5 V on a GPIO pin.
+- GPIO27 because 3 (power switch), 17 (power LED) and 22 (HDD LED) are taken. Pins 9, 13 and 17
+  sit together in the header's odd-numbered column.
+- Mount it in or behind the front panel with a clear view of the room; IR doesn't pass through
+  solid plastic.
+- It draws about a milliamp, so it can't be the cause of the playback restarts (HANDOFF Blocker 3).
+
+Software setup: [pi-setup.md §11](pi-setup.md#11-ir-remote).
 
 ## Risks (from the power-button conversation)
 

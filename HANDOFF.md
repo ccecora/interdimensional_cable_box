@@ -1,6 +1,6 @@
 # Interdimensional Cable Box — Handoff
 
-> **Last updated 2026-12-22.** First compiled from the repo plus five claude.ai
+> **Last updated 2026-12-24.** First compiled from the repo plus five claude.ai
 > conversations in the "Interdimensional Cable Box" project (initial Pi setup, power button,
 > audio output, channel-surfing design, video quality); changes since are in
 > [§9 Progress log](#9-progress-log).
@@ -166,10 +166,11 @@ content track are collected from the other conversations; their order is a propo
 | 1. Channel playlist loop | `tv.sh` plays one channel folder with `--loop-playlist` | Full-detail picture confirmed by the user 2026-12-22, but **the Pi restarts during playback (Blocker 3)**. Sound untested: needs a speaker (§6 step 1b) |
 | — Todo before Stage 2 | Placeholder `videos/channels/01_lofi/` etc. with `.gitkeep`; README usage for TTY1 vs SSH | **Done** 2026-12-22 |
 | 2. Channel overlay | IPC socket + reusable overlay function; styled ASS string validated on hardware | Not started |
-| 3. Switching with resume | Control FIFO, `tv-remote.sh`, local keyboard reader (`--input k`, evdev), state file, pause | Not started |
+| 3. Switching with resume | Control FIFO, `tv-remote.sh`, local keyboard reader (`--input k`, evdev), IR remote, state file, pause | Not started |
 | 4. Auto-launch on boot | TTY1 autolaunch, SSH sessions untouched, control aliases | Not started |
 | 5. Front panel | Power switch → graceful shutdown/wake, reset, power LED, HDD LED | Wiring designed; no software; physical wiring state unknown |
 | 6. USB controller | `--input c` reader | Future (design doc) |
+| Remote | IR receiver on GPIO27 + Acoyer SRP9232D universal remote | **Planned 2026-12-24**: remote chosen, not bought; receiver not bought or wired |
 | Content track | yt-download skill | Works on the original MacBook; paths fixed; quality fixed (playback on the Pi unchecked); crop-to-portrait with manual centering built, not yet tried on a real video or the TV; installed copies need syncing |
 
 ## 5. What's done
@@ -195,7 +196,7 @@ content track are collected from the other conversations; their order is a propo
 - **Handoff docs** committed; Pi shell corrected to bash across the design doc, README and
   docs.
 
-Not done or unconfirmed: Stages 2–6, power-button software, LED control, console autologin,
+Not done or unconfirmed: Stages 2–6, the IR remote (planned only), power-button software, LED control, console autologin,
 whether the front panel is physically wired, and whether the dev
 tooling works on any computer other than the original MacBook. Known not done: `/etc/asound.conf`
 was never created.
@@ -285,6 +286,11 @@ was never created.
    `/tmp/mpv.sock` to exist before sending the overlay. Keep the no-extra-dependencies rule
    (bash + inline `python3`; no `socat`/`jq`). Answer the design doc's open questions 2–3 here.
 
+5b. **IR remote hardware.** Buy the remote and a 3.3 V receiver, wire it per
+   [docs/hardware.md](docs/hardware.md), and follow the IR remote section of
+   [docs/pi-setup.md](docs/pi-setup.md#11-ir-remote) up to a working `evtest`. Can happen any time
+   before Stage 3 is finished; Stage 3's reader then uses it.
+
 6. **Stage 3** per the design doc. Problems found while reviewing the design:
    - **Hand mpv the persisted playlist, not the folder.** Stage 1 passes the folder, so mpv
      plays alphabetically; the design also persists a shuffled playlist and resumes by
@@ -296,7 +302,8 @@ was never created.
      the first file loads.
    - Save `playlist-pos` and `time-pos` **before** stopping mpv.
    - Only `osd-overlay` renders rotated text; `show-text` and `--osd-msg1` don't.
-   - Ask open question 1 (reshuffle vs same order after a full cycle).
+   - Ask open question 1 (reshuffle vs same order after a full cycle) and questions 4–6 (the IR
+     remote's quit button, number buttons and `--input` value).
 
 7. **Stage 4** per the design doc. Also needed and not in it: console autologin
    (`sudo raspi-config` → System Options → Boot / Auto Login → Console Autologin), and the
@@ -336,6 +343,7 @@ was never created.
 | [docs/decisions-and-fixes.md](docs/decisions-and-fixes.md) | Decisions with reasons; problems hit and how they were fixed |
 | [docs/skills/yt-download/SKILL.md](docs/skills/yt-download/SKILL.md) | The yt-download skill as last edited |
 | [docs/channels.md](docs/channels.md) | Channel lineup (all 14 channels), and every downloaded video with its source URL |
+| [tools/pi/rc_keymaps/cabletv.toml](tools/pi/rc_keymaps/cabletv.toml) | IR remote keymap template; protocol and scancodes still to fill in |
 | [docs/images/](docs/images/) | Photos: Pi case GPIO labels; PC front panel connectors |
 
 ## 9. Progress log
@@ -346,6 +354,7 @@ commit by its subject line (`git log --grep` finds it); older entries use hashes
 
 | Date | Commit | Change | Still open |
 |---|---|---|---|
+| 2026-12-24 | "Plan IR remote: universal remote and GPIO27 receiver" | Chose the TV remote: Acoyer SRP9232D universal IR remote with a GPIO27 receiver (Bluetooth remotes with channel buttons were unreliable, Samsung Bluetooth remotes don't pair with Linux, Flirc would take the USB port). Added wiring, Pi setup steps, a keymap template and Stage 3 keymap rows | Buy and wire; find a brand code that decodes; quit and number-button questions |
 | 2026-12-22 | "List all channels in one table…" | `docs/channels.md`: merged Lineup and Ideas into one table of all 14 channels (0 and 5 were missing from the long list). Checked against `videos/` on the Windows PC and the Pi: files match. Updated the yt-download skill to suit. Added the **internet** type for channels 0 and 9, so every channel now has a type | Confirm the themes of 0 and 5 |
 | 2026-12-22 | "Record soak test results…" | Two soak tests of the new playback mode: 15 minutes clean, then a restart after 21 minutes with no error captured (Blocker 3). Made a 30 fps copy of the Bonsai video for a benchmark. Bonsai video is in its channel folder on the Pi | Crash capture with `ramoops`; same test in the old mode; 24 vs 30 fps run |
 | 2026-12-22 | "Move tests into tests/…" | Moved `tools/test_cabletv.py` to `tests/`; the test command is now `python -m unittest discover tests` | — |
